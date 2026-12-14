@@ -1,0 +1,18 @@
+# Strictly local sensitive files (never committed)
+local-only/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor & IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp
+
+# Dependencies & logs
+node_modules/
+*.log

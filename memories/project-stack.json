@@ -1,0 +1,19 @@
+{
+  "title": "Brepo Core Stack",
+  "summary": "Zero-dependency architecture specification for Brepo.",
+  "sensitivity": "public",
+  "tags": ["brepo", "architecture", "stack"],
+  "links": ["welcome-to-brepo", "architecture-overview"],
+  "updated": "2026-12-14",
+  "frontend": {
+    "html": "HTML5",
+    "css": "Vanilla CSS3 (Mobile-First, Dark Mode)",
+    "js": "ES6+ Vanilla JavaScript",
+    "graph": "HTML5 Canvas 2D Force-Directed",
+    "dependencies": 0
+  },
+  "buildEngine": {
+    "runtime": ["Node.js", "Bun"],
+    "outputs": ["brain-data.js", "INDEX.md"]
+  }
+}

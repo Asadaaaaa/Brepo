@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Brepo — Second Brain & AI Context Hub</title>
+  <link rel="stylesheet" href="core/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Desktop Left Sidebar / Mobile Floating Bottom Navbar -->
+    <nav class="nav-rail" aria-label="Primary Navigation">
+      <div class="brand-header">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">Brepo</span>
+        <span id="stats-pill" class="mono stats-pill">0</span>
+      </div>
+
+      <div class="nav-items">
+        <button class="nav-btn active" data-tab="brain" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="5" r="2.5"></circle>
+            <circle cx="5" cy="18" r="2.5"></circle>
+            <circle cx="19" cy="18" r="2.5"></circle>
+            <line x1="10.7" y1="7.2" x2="6.3" y2="15.8"></line>
+            <line x1="13.3" y1="7.2" x2="17.7" y2="15.8"></line>
+            <line x1="7.5" y1="18" x2="16.5" y2="18"></line>
+          </svg>
+          <span>Brain</span>
+        </button>
+
+        <button class="nav-btn" data-tab="files" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          </svg>
+          <span>Files</span>
+        </button>
+
+        <button class="nav-btn" data-tab="search" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <span>Search</span>
+        </button>
+
+        <button class="nav-btn" data-tab="context" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            <line x1="8" y1="9" x2="16" y2="9"></line>
+            <line x1="8" y1="13" x2="14" y2="13"></line>
+          </svg>
+          <span>Context</span>
+          <span id="cart-badge" class="mono badge hidden">0</span>
+        </button>
+      </div>
+
+      <div id="desktop-tree" class="desktop-tree"></div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="main-workspace">
+      <!-- Brain Graph View -->
+      <section id="view-brain" class="view active">
+        <div class="graph-toolbar">
+          <div id="category-pills" class="pill-row"></div>
+          <button id="reset-graph-btn" class="btn-ghost mono" type="button" title="Reset view">Reset</button>
+        </div>
+        <canvas id="brain-canvas"></canvas>
+      </section>
+
+      <!-- Files Explorer View (Mobile / Direct Tab) -->
+      <section id="view-files" class="view">
+        <div class="view-header">
+          <h1>Files</h1>
+          <span id="files-count" class="mono muted"></span>
+        </div>
+        <div id="files-list" class="panel-scroll"></div>
+      </section>
+
+      <!-- Search View -->
+      <section id="view-search" class="view">
+        <div class="search-bar-wrap">
+          <input id="search-input" class="search-input" type="search" placeholder="Search title, path, tags, or content..." autocomplete="off" />
+        </div>
+        <div id="tag-filters" class="pill-row search-tags"></div>
+        <div id="search-results" class="panel-scroll"></div>
+      </section>
+
+      <!-- Context Cart View -->
+      <section id="view-context" class="view">
+        <div class="view-header">
+          <h1>Context Cart</h1>
+          <div class="header-actions">
+            <button id="bulk-add-btn" class="btn-ghost" type="button">Add Non-Private</button>
+            <button id="clear-cart-btn" class="btn-ghost" type="button">Clear</button>
+            <button id="copy-bundle-btn" class="btn-primary" type="button">Copy Bundle</button>
+          </div>
+        </div>
+        <p class="context-hint">Select notes to bundle into &lt;file&gt; blocks for any AI chat. Files marked <span class="mono tag-private">private</span> are excluded from bulk-add.</p>
+        <div id="context-list" class="panel-scroll"></div>
+      </section>
+
+      <!-- Multi-Format Reader View -->
+      <section id="view-reader" class="view">
+        <div class="reader-topbar">
+          <button id="reader-back-btn" class="btn-ghost" type="button">← Back</button>
+          <span id="reader-path" class="mono muted truncate"></span>
+          <div class="reader-actions">
+            <button id="reader-cart-btn" class="btn-ghost" type="button">+ Context</button>
+            <button id="reader-inspect-btn" class="btn-ghost mobile-only" type="button">Info</button>
+          </div>
+        </div>
+        <article id="reader-body" class="reader-body"></article>
+      </section>
+    </main>
+
+    <!-- Right Slide-Over Inspector -->
+    <aside id="inspector" class="inspector hidden" aria-label="Node Inspector">
+      <div class="inspector-header">
+        <span class="mono muted">INSPECTOR</span>
+        <button id="close-inspector-btn" class="btn-ghost" type="button" aria-label="Close Inspector">✕</button>
+      </div>
+      <div id="inspector-content" class="inspector-content"></div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="brain-data.js"></script>
+  <script src="core/parser.js"></script>
+  <script src="core/graph.js"></script>
+  <script src="core/app.js"></script>
+</body>
+</html>
