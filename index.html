@@ -29,6 +29,14 @@
           <span>Brain</span>
         </button>
 
+        <button class="nav-btn" data-tab="insights" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 21 8.5 18 20 6 20 3 8.5 12 2"></polygon>
+            <polygon points="12 7 16.5 10.5 15 16 9 16 7.5 10.5 12 7"></polygon>
+          </svg>
+          <span>Insights</span>
+        </button>
+
         <button class="nav-btn" data-tab="files" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
@@ -149,6 +157,15 @@
         <canvas id="brain-canvas"></canvas>
       </section>
 
+      <!-- Insights & Charts View -->
+      <section id="view-insights" class="view">
+        <div class="view-header">
+          <h1>Insights</h1>
+          <span class="mono muted">Spider · Charts · Skills · Achievements · Finance</span>
+        </div>
+        <div id="insights-content" class="panel-scroll"></div>
+      </section>
+
       <!-- Files Explorer View (Mobile / Direct Tab) -->
       <section id="view-files" class="view">
         <div class="view-header">
@@ -210,6 +227,7 @@
   <script src="brain-data.js"></script>
   <script src="core/parser.js"></script>
   <script src="core/graph.js"></script>
+  <script src="core/insights.js"></script>
   <script src="core/app.js"></script>
 </body>
 </html>
