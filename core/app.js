@@ -87,7 +87,7 @@
   document.getElementById('reset-graph-btn').addEventListener('click', () => graph.resetView());
 
   // Obsidian-style Graph Controls
-  const GRAPH_SETTINGS_KEY = 'brepo_graph_settings';
+  const GRAPH_SETTINGS_KEY = 'brepo_graph_settings_v2';
   const graphPanel = document.getElementById('graph-controls-panel');
   const graphSettingsBtn = document.getElementById('graph-settings-btn');
   const graphLocalBtn = document.getElementById('graph-local-btn');

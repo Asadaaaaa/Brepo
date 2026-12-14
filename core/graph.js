@@ -12,7 +12,7 @@
 
   const DEFAULT_SETTINGS = {
     showOrphans: true,
-    showArrows: true,
+    showArrows: false,
     textFadeThreshold: 0.75,
     nodeSizeScale: 1.0,
     linkThickness: 1.0,
