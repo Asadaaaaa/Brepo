@@ -210,6 +210,41 @@ html, body {
   cursor: pointer;
 }
 
+.graph-groups-list {
+  gap: 4px !important;
+}
+
+.graph-group-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 4px 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+}
+.graph-group-item:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.graph-group-item.active {
+  border-color: var(--accent);
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--text-primary);
+}
+.graph-group-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .pill-row {
   display: flex;
   gap: 6px;

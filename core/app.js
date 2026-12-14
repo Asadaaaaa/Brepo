@@ -87,7 +87,7 @@
   document.getElementById('reset-graph-btn').addEventListener('click', () => graph.resetView());
 
   // Obsidian-style Graph Controls
-  const GRAPH_SETTINGS_KEY = 'brepo_graph_settings_v3';
+  const GRAPH_SETTINGS_KEY = 'brepo_graph_settings_v4';
   const graphPanel = document.getElementById('graph-controls-panel');
   const graphSettingsBtn = document.getElementById('graph-settings-btn');
   const graphLocalBtn = document.getElementById('graph-local-btn');
@@ -119,6 +119,7 @@
   function syncGraphControlsUI(s) {
     document.getElementById('opt-orphans').checked = !!s.showOrphans;
     document.getElementById('opt-weak-links').checked = !!s.showWeakLinks;
+    document.getElementById('opt-cluster-groups').checked = s.clusterByGroup !== false;
     document.getElementById('opt-arrows').checked = !!s.showArrows;
     sliderBindings.forEach(([inputId, valId, key, decimals]) => {
       const input = document.getElementById(inputId);
@@ -161,6 +162,29 @@
     graph.updateSettings({ showWeakLinks: e.target.checked });
     saveGraphSettings(graph.settings);
   });
+
+  document.getElementById('opt-cluster-groups').addEventListener('change', (e) => {
+    graph.updateSettings({ clusterByGroup: e.target.checked });
+    saveGraphSettings(graph.settings);
+  });
+
+  const graphGroupsList = document.getElementById('graph-groups-list');
+  function renderGraphGroups() {
+    if (!graphGroupsList) return;
+    graphGroupsList.innerHTML = '';
+    graph.getGroups().forEach((g) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'graph-group-item' + (graph.filterGroup === g.name ? ' active' : '');
+      btn.innerHTML = `<span class="graph-group-left"><span class="dot" style="background:${g.color}"></span><span class="truncate">${g.name}</span></span><span class="mono muted">${g.count}</span>`;
+      btn.addEventListener('click', () => {
+        graph.setGroupFilter(g.name);
+        renderGraphGroups();
+      });
+      graphGroupsList.appendChild(btn);
+    });
+  }
+  renderGraphGroups();
 
   document.getElementById('opt-arrows').addEventListener('change', (e) => {
     graph.updateSettings({ showArrows: e.target.checked });

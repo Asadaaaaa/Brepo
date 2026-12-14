@@ -4,16 +4,25 @@
   const FOLDER_COLORS = {
     profile: '#E4E4E7',
     memories: '#34D399',
+    'memories/projects': '#38BDF8',
+    'memories/tech': '#F472B6',
     agents: '#A78BFA',
     skills: '#FBBF24',
+    'skills/builtin': '#FBBF24',
+    'skills/custom': '#FB923C',
     rules: '#F87171',
     inbox: '#60A5FA'
   };
+
+  const FALLBACK_PALETTE = [
+    '#2DD4BF', '#FB923C', '#C084FC', '#4ADE80', '#F43F5E', '#818CF8', '#FACC15', '#22D3EE'
+  ];
 
   const DEFAULT_SETTINGS = {
     showOrphans: true,
     showWeakLinks: false,
     showArrows: false,
+    clusterByGroup: true,
     textFadeThreshold: 0.95,
     nodeSizeScale: 1.0,
     linkThickness: 1.0,
@@ -27,12 +36,29 @@
     return Math.max(min, Math.min(max, v));
   }
 
+  function getNodeGroup(n) {
+    const parts = String(n.path || '').split('/').filter(Boolean);
+    if (parts.length >= 3) {
+      if (parts[0] === 'skills' && parts[1] === 'builtin') return 'skills';
+      return `${parts[0]}/${parts[1]}`;
+    }
+    return n.folder || parts[0] || 'other';
+  }
+
+  function getGroupColor(group, idx) {
+    if (FOLDER_COLORS[group]) return FOLDER_COLORS[group];
+    const top = group.split('/')[0];
+    if (FOLDER_COLORS[top] && group === top) return FOLDER_COLORS[top];
+    return FALLBACK_PALETTE[idx % FALLBACK_PALETTE.length];
+  }
+
   class BrainGraph {
     constructor(canvas, data, callbacks) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.callbacks = callbacks || {};
       this.filterFolder = 'all';
+      this.filterGroup = null;
       this.searchQuery = '';
       this.localNodeId = null;
       this.settings = { ...DEFAULT_SETTINGS };
@@ -46,6 +72,8 @@
       this.pinchDist = null;
       this.pointerMoved = false;
       this.alpha = 1.0;
+      this.groups = [];
+      this.groupMeta = new Map();
 
       this.resize();
       this.setData(data);
@@ -58,7 +86,6 @@
       const rawLinks = (data && data.links) || [];
       const degreeMap = new Map();
 
-      // Compute degree primarily from strong links so real hubs stand out
       rawLinks.forEach((l) => {
         if (l.strength === 'strong') {
           degreeMap.set(l.source, (degreeMap.get(l.source) || 0) + 1);
@@ -66,18 +93,48 @@
         }
       });
 
-      // Deterministic golden-angle phyllotaxis initial spread (prevents overlapping clumps)
+      // Discover groups and compute evenly spaced cluster anchors on a ring
+      const groupCounts = new Map();
+      rawNodes.forEach((n) => {
+        const g = getNodeGroup(n);
+        groupCounts.set(g, (groupCounts.get(g) || 0) + 1);
+      });
+
+      const groupNames = Array.from(groupCounts.keys()).sort((a, b) => groupCounts.get(b) - groupCounts.get(a));
+      const clusterRingRadius = groupNames.length > 1 ? 260 : 0;
+      this.groupMeta = new Map();
+      this.groups = groupNames.map((name, idx) => {
+        const angle = (idx / Math.max(1, groupNames.length)) * Math.PI * 2 - Math.PI / 2;
+        const meta = {
+          name,
+          count: groupCounts.get(name),
+          color: getGroupColor(name, idx),
+          ax: Math.cos(angle) * clusterRingRadius,
+          ay: Math.sin(angle) * clusterRingRadius
+        };
+        this.groupMeta.set(name, meta);
+        return meta;
+      });
+
+      // Initialize each node in a golden-angle spiral around its group's anchor
       const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-      const spacing = 55;
-      this.nodes = rawNodes.map((n, i) => {
-        const angle = i * goldenAngle;
-        const radius = spacing * Math.sqrt(i + 1);
+      const perGroupIndex = new Map();
+      this.nodes = rawNodes.map((n) => {
+        const group = getNodeGroup(n);
+        const gm = this.groupMeta.get(group);
+        const gi = perGroupIndex.get(group) || 0;
+        perGroupIndex.set(group, gi + 1);
+
+        const angle = gi * goldenAngle;
+        const radius = 32 * Math.sqrt(gi + 1);
         const degree = degreeMap.get(n.id) || 0;
         const baseR = n.folder === 'profile' ? 5.5 : 4.0;
         return {
           ...n,
-          x: Math.cos(angle) * radius,
-          y: Math.sin(angle) * radius,
+          group,
+          color: gm ? gm.color : '#E4E4E7',
+          x: (gm ? gm.ax : 0) + Math.cos(angle) * radius,
+          y: (gm ? gm.ay : 0) + Math.sin(angle) * radius,
           vx: 0,
           vy: 0,
           degree,
@@ -94,9 +151,12 @@
         }))
         .filter((l) => l.a && l.b);
 
-      // Pre-warm physics synchronously so the very first rendered frame is already settled & neat
       this.prewarmLayout(220);
       this.fitToScreen();
+    }
+
+    getGroups() {
+      return this.groups.slice();
     }
 
     prewarmLayout(iterations) {
@@ -112,10 +172,10 @@
     }
 
     updateSettings(partial) {
-      const forceKeys = ['centerForce', 'repelForce', 'linkForce', 'linkDistance', 'showWeakLinks'];
+      const forceKeys = ['centerForce', 'repelForce', 'linkForce', 'linkDistance', 'showWeakLinks', 'clusterByGroup'];
       const needsReheat = forceKeys.some((k) => partial[k] !== undefined && partial[k] !== this.settings[k]);
       this.settings = { ...this.settings, ...partial };
-      if (needsReheat) this.reheat(0.55);
+      if (needsReheat) this.reheat(0.6);
     }
 
     resetSettings() {
@@ -126,7 +186,14 @@
 
     setFilter(folder) {
       this.filterFolder = folder;
+      this.filterGroup = null;
       this.fitToScreen();
+    }
+
+    setGroupFilter(groupName) {
+      this.filterGroup = this.filterGroup === groupName ? null : groupName;
+      this.fitToScreen();
+      return this.filterGroup;
     }
 
     setSearch(query) {
@@ -159,11 +226,11 @@
 
       const cx = (minX + maxX) / 2;
       const cy = (minY + maxY) / 2;
-      const spanX = Math.max(180, maxX - minX + 140);
-      const spanY = Math.max(180, maxY - minY + 140);
+      const spanX = Math.max(180, maxX - minX + 160);
+      const spanY = Math.max(180, maxY - minY + 160);
       const padW = Math.max(240, (this.width || 800) - 80);
       const padH = Math.max(240, (this.height || 600) - 110);
-      const zoom = clamp(Math.min(padW / spanX, padH / spanY), 0.28, 1.35);
+      const zoom = clamp(Math.min(padW / spanX, padH / spanY), 0.25, 1.35);
 
       this.cam = { x: -cx, y: -cy, zoom };
     }
@@ -232,9 +299,10 @@
 
       for (const n of this.nodes) {
         if (this.filterFolder !== 'all' && n.folder !== this.filterFolder) continue;
+        if (this.filterGroup && n.group !== this.filterGroup) continue;
         if (localSet && !localSet.has(n.id)) continue;
         if (q) {
-          const hay = `${n.title} ${n.path} ${(n.tags || []).join(' ')}`.toLowerCase();
+          const hay = `${n.title} ${n.path} ${n.group} ${(n.tags || []).join(' ')}`.toLowerCase();
           if (!hay.includes(q)) continue;
         }
         baseVisible.add(n.id);
@@ -277,12 +345,20 @@
       const len = nodes.length;
       const alpha = this.alpha;
       const centerK = this.settings.centerForce * 0.008;
+      const clusterK = this.settings.clusterByGroup ? 0.016 : 0;
       const repelK = this.settings.repelForce;
       const linkK = this.settings.linkForce;
       const baseDist = this.settings.linkDistance;
 
       for (let i = 0; i < len; i++) {
         const a = nodes[i];
+        if (clusterK > 0) {
+          const gm = this.groupMeta.get(a.group);
+          if (gm) {
+            a.vx += (gm.ax - a.x) * clusterK * alpha;
+            a.vy += (gm.ay - a.y) * clusterK * alpha;
+          }
+        }
         a.vx -= a.x * centerK * alpha;
         a.vy -= a.y * centerK * alpha;
 
@@ -294,12 +370,10 @@
           const distSq = dx * dx + dy * dy + 40;
           const dist = Math.sqrt(distSq);
 
-          // Repulsion (Barnes-Hut-like falloff)
           const force = (repelK / distSq) * alpha;
           let fx = (dx / dist) * force;
           let fy = (dy / dist) * force;
 
-          // Hard collision avoidance so nodes never stack on top of each other
           const minSep = ra + this.getNodeRadius(b) + 18;
           if (dist < minSep) {
             const push = (minSep - dist) * 0.18;
@@ -319,10 +393,13 @@
         const dx = l.b.x - l.a.x;
         const dy = l.b.y - l.a.y;
         const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        const target = l.strength === 'strong' ? baseDist : baseDist * 1.85;
-        // Scale down spring pull on high-degree hubs so hubs don't collapse neighbors into a knot
+        const sameGroup = l.a.group === l.b.group;
+        const target = l.strength === 'strong'
+          ? (sameGroup ? baseDist * 0.78 : baseDist * 1.45)
+          : baseDist * 2.0;
         const hubDamp = 1 / Math.sqrt(Math.max(1, Math.min(l.a.degree || 1, l.b.degree || 1)));
-        const k = (l.strength === 'strong' ? 0.022 : 0.0025) * linkK * hubDamp * alpha;
+        const groupScale = sameGroup ? 1.0 : 0.45;
+        const k = (l.strength === 'strong' ? 0.022 : 0.0025) * linkK * hubDamp * groupScale * alpha;
         const f = (dist - target) * k;
         const fx = (dx / dist) * f;
         const fy = (dy / dist) * f;
@@ -350,7 +427,6 @@
         n.y += n.vy;
       }
 
-      // Cool simulation energy gradually so the layout settles cleanly
       this.alpha = isPrewarm ? Math.max(0.05, this.alpha * 0.992) : Math.max(0, this.alpha * 0.985);
     }
 
@@ -366,6 +442,40 @@
       const focusId = this.hoveredId || this.selectedId || this.localNodeId;
       const neighbors = focusId && visible.has(focusId) ? this.getNeighbors(focusId) : null;
       const thick = this.settings.linkThickness;
+
+      // Subtle cluster halos when grouping is active
+      if (this.settings.clusterByGroup && !this.localNodeId && !this.filterGroup) {
+        const centroids = new Map();
+        for (const n of this.nodes) {
+          if (!visible.has(n.id)) continue;
+          let c = centroids.get(n.group);
+          if (!c) { c = { sx: 0, sy: 0, count: 0, color: n.color, pts: [] }; centroids.set(n.group, c); }
+          c.sx += n.x; c.sy += n.y; c.count++; c.pts.push(n);
+        }
+        centroids.forEach((c, name) => {
+          if (c.count < 2) return;
+          const cx = c.sx / c.count;
+          const cy = c.sy / c.count;
+          let maxD = 40;
+          for (const p of c.pts) {
+            const d = Math.hypot(p.x - cx, p.y - cy);
+            if (d > maxD) maxD = d;
+          }
+          ctx.save();
+          ctx.globalAlpha = neighbors ? 0.025 : 0.055;
+          ctx.beginPath();
+          ctx.arc(cx, cy, maxD + 26, 0, Math.PI * 2);
+          ctx.fillStyle = c.color;
+          ctx.fill();
+          ctx.globalAlpha = neighbors ? 0.12 : 0.35;
+          ctx.font = `600 ${11 / clamp(this.cam.zoom, 0.55, 1.2)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillStyle = c.color;
+          ctx.fillText(name.toUpperCase(), cx, cy - maxD - 10);
+          ctx.restore();
+        });
+      }
 
       // Draw edges
       for (const l of this.links) {
@@ -384,12 +494,11 @@
           ctx.lineWidth = (1.5 * thick) / this.cam.zoom;
         } else {
           ctx.strokeStyle = l.strength === 'strong' ? '#3F3F46' : '#27272A';
-          ctx.globalAlpha = active ? (l.strength === 'strong' ? 0.55 : 0.22) : 0.05;
-          ctx.lineWidth = ((l.strength === 'strong' ? 1.05 : 0.6) * thick) / this.cam.zoom;
+          ctx.globalAlpha = active ? (l.strength === 'strong' ? 0.5 : 0.2) : 0.05;
+          ctx.lineWidth = ((l.strength === 'strong' ? 1.0 : 0.6) * thick) / this.cam.zoom;
         }
         ctx.stroke();
 
-        // Optional directional arrowhead
         if (this.settings.showArrows && (active || !neighbors)) {
           const dx = l.b.x - l.a.x;
           const dy = l.b.y - l.a.y;
@@ -414,12 +523,11 @@
         }
       }
 
-      // Draw nodes first
+      // Draw nodes
       for (const n of this.nodes) {
         if (!visible.has(n.id)) continue;
         const active = !neighbors || neighbors.has(n.id);
         const isFocused = n.id === this.selectedId || n.id === this.hoveredId || n.id === this.localNodeId;
-        const color = FOLDER_COLORS[n.folder] || '#E4E4E7';
         const r = this.getNodeRadius(n);
 
         if (isFocused) {
@@ -433,7 +541,7 @@
         ctx.globalAlpha = active ? 1 : 0.12;
         ctx.beginPath();
         ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = color;
+        ctx.fillStyle = n.color;
         ctx.fill();
 
         if (isFocused) {
@@ -443,7 +551,7 @@
         }
       }
 
-      // Draw labels with zoom-fade + screen-space collision culling (no overlapping text!)
+      // Draw labels with zoom-fade + collision culling
       const fadeThreshold = this.settings.textFadeThreshold;
       const baseLabelAlpha = clamp((this.cam.zoom - (fadeThreshold - 0.35)) / 0.45, 0, 1);
       const fontSize = 11 / clamp(this.cam.zoom, 0.75, 1.35);
@@ -451,7 +559,6 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
 
-      // Prioritize focused node, its neighbors, then higher-degree hubs
       const labelCandidates = this.nodes
         .filter((n) => visible.has(n.id))
         .sort((a, b) => {
@@ -567,7 +674,6 @@
         this.zoomAt(p.x, p.y, factor);
       }, { passive: false });
 
-      // Touch support (1-finger pan/drag, 2-finger pinch-to-zoom, tap-to-select)
       this.canvas.addEventListener('touchstart', (e) => {
         this.pointerMoved = false;
         if (e.touches.length === 1) {
