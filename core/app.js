@@ -87,7 +87,7 @@
   document.getElementById('reset-graph-btn').addEventListener('click', () => graph.resetView());
 
   // Obsidian-style Graph Controls
-  const GRAPH_SETTINGS_KEY = 'brepo_graph_settings_v2';
+  const GRAPH_SETTINGS_KEY = 'brepo_graph_settings_v3';
   const graphPanel = document.getElementById('graph-controls-panel');
   const graphSettingsBtn = document.getElementById('graph-settings-btn');
   const graphLocalBtn = document.getElementById('graph-local-btn');
@@ -118,6 +118,7 @@
 
   function syncGraphControlsUI(s) {
     document.getElementById('opt-orphans').checked = !!s.showOrphans;
+    document.getElementById('opt-weak-links').checked = !!s.showWeakLinks;
     document.getElementById('opt-arrows').checked = !!s.showArrows;
     sliderBindings.forEach(([inputId, valId, key, decimals]) => {
       const input = document.getElementById(inputId);
@@ -153,6 +154,11 @@
 
   document.getElementById('opt-orphans').addEventListener('change', (e) => {
     graph.updateSettings({ showOrphans: e.target.checked });
+    saveGraphSettings(graph.settings);
+  });
+
+  document.getElementById('opt-weak-links').addEventListener('change', (e) => {
+    graph.updateSettings({ showWeakLinks: e.target.checked });
     saveGraphSettings(graph.settings);
   });
 

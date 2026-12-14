@@ -12,14 +12,15 @@
 
   const DEFAULT_SETTINGS = {
     showOrphans: true,
+    showWeakLinks: false,
     showArrows: false,
-    textFadeThreshold: 0.75,
+    textFadeThreshold: 0.95,
     nodeSizeScale: 1.0,
     linkThickness: 1.0,
-    centerForce: 0.25,
-    repelForce: 650,
-    linkForce: 1.0,
-    linkDistance: 100
+    centerForce: 0.12,
+    repelForce: 2200,
+    linkForce: 0.6,
+    linkDistance: 135
   };
 
   function clamp(v, min, max) {
@@ -44,9 +45,10 @@
       this.cam = { x: 0, y: 0, zoom: 1 };
       this.pinchDist = null;
       this.pointerMoved = false;
+      this.alpha = 1.0;
 
-      this.setData(data);
       this.resize();
+      this.setData(data);
       this.bindEvents();
       this.loop();
     }
@@ -56,16 +58,22 @@
       const rawLinks = (data && data.links) || [];
       const degreeMap = new Map();
 
+      // Compute degree primarily from strong links so real hubs stand out
       rawLinks.forEach((l) => {
-        degreeMap.set(l.source, (degreeMap.get(l.source) || 0) + 1);
-        degreeMap.set(l.target, (degreeMap.get(l.target) || 0) + 1);
+        if (l.strength === 'strong') {
+          degreeMap.set(l.source, (degreeMap.get(l.source) || 0) + 1);
+          degreeMap.set(l.target, (degreeMap.get(l.target) || 0) + 1);
+        }
       });
 
+      // Deterministic golden-angle phyllotaxis initial spread (prevents overlapping clumps)
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      const spacing = 55;
       this.nodes = rawNodes.map((n, i) => {
-        const angle = (i / Math.max(1, rawNodes.length)) * Math.PI * 2;
-        const radius = 90 + (i % 4) * 45;
+        const angle = i * goldenAngle;
+        const radius = spacing * Math.sqrt(i + 1);
         const degree = degreeMap.get(n.id) || 0;
-        const baseR = n.folder === 'profile' ? 5.5 : 4.2;
+        const baseR = n.folder === 'profile' ? 5.5 : 4.0;
         return {
           ...n,
           x: Math.cos(angle) * radius,
@@ -73,9 +81,10 @@
           vx: 0,
           vy: 0,
           degree,
-          baseR: baseR + Math.min(8, Math.sqrt(degree) * 1.8)
+          baseR: baseR + Math.min(8.5, Math.sqrt(degree) * 1.55)
         };
       });
+
       this.nodeMap = new Map(this.nodes.map((n) => [n.id, n]));
       this.links = rawLinks
         .map((l) => ({
@@ -84,19 +93,40 @@
           b: this.nodeMap.get(l.target)
         }))
         .filter((l) => l.a && l.b);
+
+      // Pre-warm physics synchronously so the very first rendered frame is already settled & neat
+      this.prewarmLayout(220);
+      this.fitToScreen();
+    }
+
+    prewarmLayout(iterations) {
+      this.alpha = 1.0;
+      for (let i = 0; i < iterations; i++) {
+        this.stepPhysics(true);
+      }
+      this.alpha = 0.06;
+    }
+
+    reheat(amount) {
+      this.alpha = Math.max(this.alpha, amount || 0.45);
     }
 
     updateSettings(partial) {
+      const forceKeys = ['centerForce', 'repelForce', 'linkForce', 'linkDistance', 'showWeakLinks'];
+      const needsReheat = forceKeys.some((k) => partial[k] !== undefined && partial[k] !== this.settings[k]);
       this.settings = { ...this.settings, ...partial };
+      if (needsReheat) this.reheat(0.55);
     }
 
     resetSettings() {
       this.settings = { ...DEFAULT_SETTINGS };
+      this.reheat(0.65);
       return { ...this.settings };
     }
 
     setFilter(folder) {
       this.filterFolder = folder;
+      this.fitToScreen();
     }
 
     setSearch(query) {
@@ -105,11 +135,41 @@
 
     setLocalNode(nodeId) {
       this.localNodeId = nodeId || null;
-      this.resetView();
+      this.fitToScreen();
+    }
+
+    fitToScreen() {
+      const visible = this.getVisibleState();
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      let count = 0;
+
+      for (const n of this.nodes) {
+        if (!visible.has(n.id)) continue;
+        if (n.x < minX) minX = n.x;
+        if (n.x > maxX) maxX = n.x;
+        if (n.y < minY) minY = n.y;
+        if (n.y > maxY) maxY = n.y;
+        count++;
+      }
+
+      if (!count) {
+        this.cam = { x: 0, y: 0, zoom: 1 };
+        return;
+      }
+
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const spanX = Math.max(180, maxX - minX + 140);
+      const spanY = Math.max(180, maxY - minY + 140);
+      const padW = Math.max(240, (this.width || 800) - 80);
+      const padH = Math.max(240, (this.height || 600) - 110);
+      const zoom = clamp(Math.min(padW / spanX, padH / spanY), 0.28, 1.35);
+
+      this.cam = { x: -cx, y: -cy, zoom };
     }
 
     resetView() {
-      this.cam = { x: 0, y: 0, zoom: 1 };
+      this.fitToScreen();
     }
 
     resize() {
@@ -129,6 +189,13 @@
       };
     }
 
+    worldToScreen(wx, wy) {
+      return {
+        x: (wx + this.cam.x) * this.cam.zoom + this.width / 2,
+        y: (wy + this.cam.y) * this.cam.zoom + this.height / 2
+      };
+    }
+
     zoomAt(sx, sy, factor) {
       const prevZoom = this.cam.zoom;
       const nextZoom = clamp(prevZoom * factor, 0.2, 4.0);
@@ -144,9 +211,14 @@
       return n.baseR * this.settings.nodeSizeScale;
     }
 
+    isLinkActive(l) {
+      return l.strength === 'strong' || this.settings.showWeakLinks;
+    }
+
     getNeighbors(nodeId) {
       const set = new Set([nodeId]);
       for (const l of this.links) {
+        if (!this.isLinkActive(l)) continue;
         if (l.a.id === nodeId) set.add(l.b.id);
         if (l.b.id === nodeId) set.add(l.a.id);
       }
@@ -171,6 +243,7 @@
       if (!this.settings.showOrphans) {
         const connected = new Set();
         for (const l of this.links) {
+          if (!this.isLinkActive(l)) continue;
           if (baseVisible.has(l.a.id) && baseVisible.has(l.b.id)) {
             connected.add(l.a.id);
             connected.add(l.b.id);
@@ -197,28 +270,43 @@
       return null;
     }
 
-    stepPhysics() {
+    stepPhysics(isPrewarm) {
+      if (!isPrewarm && !this.dragNode && this.alpha < 0.004) return;
+
       const nodes = this.nodes;
       const len = nodes.length;
-      const centerK = this.settings.centerForce * 0.01;
+      const alpha = this.alpha;
+      const centerK = this.settings.centerForce * 0.008;
       const repelK = this.settings.repelForce;
       const linkK = this.settings.linkForce;
       const baseDist = this.settings.linkDistance;
 
       for (let i = 0; i < len; i++) {
         const a = nodes[i];
-        a.vx -= a.x * centerK;
-        a.vy -= a.y * centerK;
+        a.vx -= a.x * centerK * alpha;
+        a.vy -= a.y * centerK * alpha;
 
+        const ra = this.getNodeRadius(a);
         for (let j = i + 1; j < len; j++) {
           const b = nodes[j];
           const dx = b.x - a.x || 0.1;
           const dy = b.y - a.y || 0.1;
-          const distSq = dx * dx + dy * dy + 25;
-          const force = repelK / distSq;
+          const distSq = dx * dx + dy * dy + 40;
           const dist = Math.sqrt(distSq);
-          const fx = (dx / dist) * force;
-          const fy = (dy / dist) * force;
+
+          // Repulsion (Barnes-Hut-like falloff)
+          const force = (repelK / distSq) * alpha;
+          let fx = (dx / dist) * force;
+          let fy = (dy / dist) * force;
+
+          // Hard collision avoidance so nodes never stack on top of each other
+          const minSep = ra + this.getNodeRadius(b) + 18;
+          if (dist < minSep) {
+            const push = (minSep - dist) * 0.18;
+            fx += (dx / dist) * push;
+            fy += (dy / dist) * push;
+          }
+
           a.vx -= fx;
           a.vy -= fy;
           b.vx += fx;
@@ -227,11 +315,14 @@
       }
 
       for (const l of this.links) {
+        if (!this.isLinkActive(l)) continue;
         const dx = l.b.x - l.a.x;
         const dy = l.b.y - l.a.y;
         const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        const target = l.strength === 'strong' ? baseDist * 0.9 : baseDist * 1.45;
-        const k = (l.strength === 'strong' ? 0.025 : 0.008) * linkK;
+        const target = l.strength === 'strong' ? baseDist : baseDist * 1.85;
+        // Scale down spring pull on high-degree hubs so hubs don't collapse neighbors into a knot
+        const hubDamp = 1 / Math.sqrt(Math.max(1, Math.min(l.a.degree || 1, l.b.degree || 1)));
+        const k = (l.strength === 'strong' ? 0.022 : 0.0025) * linkK * hubDamp * alpha;
         const f = (dist - target) * k;
         const fx = (dx / dist) * f;
         const fy = (dy / dist) * f;
@@ -241,13 +332,26 @@
         l.b.vy -= fy;
       }
 
+      const maxSpeed = 18;
       for (const n of nodes) {
-        if (this.dragNode === n) continue;
-        n.vx *= 0.85;
-        n.vy *= 0.85;
+        if (this.dragNode === n) {
+          n.vx = 0;
+          n.vy = 0;
+          continue;
+        }
+        n.vx *= 0.82;
+        n.vy *= 0.82;
+        const speed = Math.hypot(n.vx, n.vy);
+        if (speed > maxSpeed) {
+          n.vx = (n.vx / speed) * maxSpeed;
+          n.vy = (n.vy / speed) * maxSpeed;
+        }
         n.x += n.vx;
         n.y += n.vy;
       }
+
+      // Cool simulation energy gradually so the layout settles cleanly
+      this.alpha = isPrewarm ? Math.max(0.05, this.alpha * 0.992) : Math.max(0, this.alpha * 0.985);
     }
 
     draw() {
@@ -265,6 +369,7 @@
 
       // Draw edges
       for (const l of this.links) {
+        if (!this.isLinkActive(l)) continue;
         if (!visible.has(l.a.id) || !visible.has(l.b.id)) continue;
         const isHighlighted = focusId && (l.a.id === focusId || l.b.id === focusId);
         const active = !neighbors || isHighlighted;
@@ -276,15 +381,15 @@
         if (isHighlighted) {
           ctx.strokeStyle = '#10B981';
           ctx.globalAlpha = 0.85;
-          ctx.lineWidth = (1.6 * thick) / this.cam.zoom;
+          ctx.lineWidth = (1.5 * thick) / this.cam.zoom;
         } else {
           ctx.strokeStyle = l.strength === 'strong' ? '#3F3F46' : '#27272A';
-          ctx.globalAlpha = active ? (l.strength === 'strong' ? 0.8 : 0.4) : 0.08;
-          ctx.lineWidth = ((l.strength === 'strong' ? 1.2 : 0.7) * thick) / this.cam.zoom;
+          ctx.globalAlpha = active ? (l.strength === 'strong' ? 0.55 : 0.22) : 0.05;
+          ctx.lineWidth = ((l.strength === 'strong' ? 1.05 : 0.6) * thick) / this.cam.zoom;
         }
         ctx.stroke();
 
-        // Directional arrowhead (Obsidian style)
+        // Optional directional arrowhead
         if (this.settings.showArrows && (active || !neighbors)) {
           const dx = l.b.x - l.a.x;
           const dy = l.b.y - l.a.y;
@@ -303,22 +408,13 @@
             ctx.lineTo(tipX - arrowLen * Math.cos(angle + 0.42), tipY - arrowLen * Math.sin(angle + 0.42));
             ctx.closePath();
             ctx.fillStyle = isHighlighted ? '#10B981' : '#52525B';
-            ctx.globalAlpha = isHighlighted ? 0.9 : 0.55;
+            ctx.globalAlpha = isHighlighted ? 0.9 : 0.45;
             ctx.fill();
           }
         }
       }
 
-      // Zoom-dependent label fade
-      const fadeThreshold = this.settings.textFadeThreshold;
-      const baseLabelAlpha = clamp((this.cam.zoom - (fadeThreshold - 0.35)) / 0.45, 0, 1);
-
-      const fontSize = 11 / clamp(this.cam.zoom, 0.75, 1.35);
-      ctx.font = `${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-
-      // Draw nodes & labels
+      // Draw nodes first
       for (const n of this.nodes) {
         if (!visible.has(n.id)) continue;
         const active = !neighbors || neighbors.has(n.id);
@@ -334,7 +430,7 @@
           ctx.fill();
         }
 
-        ctx.globalAlpha = active ? 1 : 0.14;
+        ctx.globalAlpha = active ? 1 : 0.12;
         ctx.beginPath();
         ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
         ctx.fillStyle = color;
@@ -345,20 +441,67 @@
           ctx.lineWidth = 2 / this.cam.zoom;
           ctx.stroke();
         }
+      }
 
-        const labelAlpha = isFocused || (neighbors && active) ? 1 : active ? baseLabelAlpha : baseLabelAlpha * 0.18;
-        if (labelAlpha > 0.04) {
-          ctx.globalAlpha = labelAlpha;
-          ctx.fillStyle = isFocused ? '#FFFFFF' : active ? '#E4E4E7' : '#71717A';
-          ctx.fillText(n.title, n.x, n.y + r + 4 / clamp(this.cam.zoom, 0.8, 1.4));
+      // Draw labels with zoom-fade + screen-space collision culling (no overlapping text!)
+      const fadeThreshold = this.settings.textFadeThreshold;
+      const baseLabelAlpha = clamp((this.cam.zoom - (fadeThreshold - 0.35)) / 0.45, 0, 1);
+      const fontSize = 11 / clamp(this.cam.zoom, 0.75, 1.35);
+      ctx.font = `${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+
+      // Prioritize focused node, its neighbors, then higher-degree hubs
+      const labelCandidates = this.nodes
+        .filter((n) => visible.has(n.id))
+        .sort((a, b) => {
+          const af = a.id === focusId ? 2 : (neighbors && neighbors.has(a.id) ? 1 : 0);
+          const bf = b.id === focusId ? 2 : (neighbors && neighbors.has(b.id) ? 1 : 0);
+          if (af !== bf) return bf - af;
+          return (b.degree || 0) - (a.degree || 0);
+        });
+
+      const placedBoxes = [];
+      for (const n of labelCandidates) {
+        const active = !neighbors || neighbors.has(n.id);
+        const isFocused = n.id === this.selectedId || n.id === this.hoveredId || n.id === this.localNodeId;
+        const isHub = (n.degree || 0) >= 6;
+        const labelAlpha = isFocused || (neighbors && active)
+          ? 1
+          : active
+            ? (isHub ? Math.max(baseLabelAlpha, 0.55) : baseLabelAlpha)
+            : baseLabelAlpha * 0.14;
+
+        if (labelAlpha <= 0.05) continue;
+
+        const r = this.getNodeRadius(n);
+        const sp = this.worldToScreen(n.x, n.y + r + 4 / clamp(this.cam.zoom, 0.8, 1.4));
+        const textW = Math.min(140, n.title.length * 6.2) + 8;
+        const textH = 14;
+        const box = { x1: sp.x - textW / 2, y1: sp.y, x2: sp.x + textW / 2, y2: sp.y + textH };
+
+        if (!isFocused) {
+          let overlaps = false;
+          for (const b of placedBoxes) {
+            if (!(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2)) {
+              overlaps = true;
+              break;
+            }
+          }
+          if (overlaps) continue;
         }
+
+        placedBoxes.push(box);
+        ctx.globalAlpha = labelAlpha;
+        ctx.fillStyle = isFocused ? '#FFFFFF' : active ? '#E4E4E7' : '#71717A';
+        ctx.fillText(n.title, n.x, n.y + r + 4 / clamp(this.cam.zoom, 0.8, 1.4));
       }
 
       ctx.restore();
     }
 
     loop() {
-      this.stepPhysics();
+      this.stepPhysics(false);
       this.draw();
       this.raf = requestAnimationFrame(() => this.loop());
     }
@@ -377,6 +520,7 @@
         const hit = this.findNodeAt(p.x, p.y, 12);
         if (hit) {
           this.dragNode = hit;
+          this.reheat(0.35);
         } else {
           this.isPanning = true;
           this.panStart = { x: p.x, y: p.y };
@@ -390,6 +534,7 @@
           const w = this.screenToWorld(p.x, p.y);
           this.dragNode.x = w.x;
           this.dragNode.y = w.y;
+          this.reheat(0.25);
           return;
         }
         if (this.isPanning) {
@@ -431,6 +576,7 @@
           const hit = this.findNodeAt(p.x, p.y, 24);
           if (hit) {
             this.dragNode = hit;
+            this.reheat(0.35);
           } else {
             this.isPanning = true;
             this.panStart = p;
@@ -453,6 +599,7 @@
             const w = this.screenToWorld(p.x, p.y);
             this.dragNode.x = w.x;
             this.dragNode.y = w.y;
+            this.reheat(0.25);
           } else if (this.isPanning) {
             this.cam.x += (p.x - this.panStart.x) / this.cam.zoom;
             this.cam.y += (p.y - this.panStart.y) / this.cam.zoom;
