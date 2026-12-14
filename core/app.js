@@ -67,7 +67,6 @@
     views.forEach((v) => v.classList.toggle('active', v.id === `view-${tabName}`));
     navBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
     if (tabName === 'brain' && graph) graph.resize();
-    if (tabName === 'insights' && insights) insights.render();
     if (tabName === 'context') renderContextCart();
   }
 
@@ -83,21 +82,6 @@
   const canvas = document.getElementById('brain-canvas');
   const graph = new window.BrainGraph(canvas, data, {
     onSelect: (node) => openNode(node.id)
-  });
-
-  // Insights (Spider, Charts, Skills, Achievements, Finance)
-  const insightsEl = document.getElementById('insights-content');
-  const insights = insightsEl && window.BrepoInsights
-    ? new window.BrepoInsights(insightsEl, data, {
-        onOpenId: (id) => openNode(id),
-        onOpenRef: (ref) => {
-          const target = resolveNode(ref);
-          if (target) openNode(target.id);
-        }
-      })
-    : null;
-  window.addEventListener('resize', () => {
-    if (state.tab === 'insights' && insights) insights.render();
   });
 
   document.getElementById('reset-graph-btn').addEventListener('click', () => graph.resetView());
