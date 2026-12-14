@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = __dirname;
-const CONTENT_DIRS = ['profile', 'memories', 'agents', 'skills', 'rules', 'inbox'];
+const CONTENT_DIRS = ['profile', 'projects', 'memories', 'agents', 'skills', 'rules', 'inbox'];
 const ALLOWED_EXTS = new Set(['.md', '.json', '.html']);
 
 function toPosix(p) {

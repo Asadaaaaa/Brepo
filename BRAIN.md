@@ -10,7 +10,7 @@ Every AI agent (terminal, IDE, or chat) operating on this repository must follow
 1. **Always read first:**
    - `profile/overview.md` — high-level user context.
    - `INDEX.md` — compact map of all nodes (`path`, `title`, `tags`, `sensitivity`, `summary`).
-2. **Load on demand:** Only open specific files in `memories/`, `agents/`, `skills/`, `rules/`, or `inbox/` when relevant to the current task.
+2. **Load on demand:** Only open specific files in `projects/`, `memories/`, `agents/`, `skills/`, `rules/`, or `inbox/` when relevant to the current task.
 3. **Never dump everything:** Do not scan or read every file in the repository unless explicitly asked.
 
 ---
@@ -18,7 +18,7 @@ Every AI agent (terminal, IDE, or chat) operating on this repository must follow
 ## 2. Write & Mutation Protocol
 
 ### A. Required YAML Frontmatter
-Every `.md` file created or edited in `profile/`, `memories/`, `agents/`, `skills/`, `rules/`, or `inbox/` must include YAML frontmatter:
+Every `.md` file created or edited in `profile/`, `projects/`, `memories/`, `agents/`, `skills/`, `rules/`, or `inbox/` must include YAML frontmatter:
 
 ```yaml
 ---
@@ -75,6 +75,6 @@ When a user triggers setup (e.g., *"Setup Brepo"*, *"Mulai setup"*, or *"Intervi
 ## 5. Engine vs. Data Separation
 
 - **Engine (upstream-managed):** `index.html`, `build.js`, `core/`, `skills/builtin/`, `.github/workflows/sync-brain.yml`.
-- **User Data (origin-owned):** `profile/`, `memories/`, `agents/`, `skills/custom/`, `rules/`, `inbox/`, `logs/`, `assets/`.
+- **User Data (origin-owned):** `profile/`, `projects/`, `memories/`, `agents/`, `skills/custom/`, `rules/`, `inbox/`, `logs/`, `assets/`.
 
 Keep personal data out of engine files so users can pull `upstream` updates cleanly.

@@ -212,7 +212,7 @@
 
   // Category Pills
   const categoryPills = document.getElementById('category-pills');
-  const folders = ['all', 'profile', 'memories', 'agents', 'skills', 'rules', 'inbox'];
+  const folders = ['all', 'profile', 'projects', 'memories', 'agents', 'skills', 'rules', 'inbox'];
   folders.forEach((f) => {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -312,7 +312,7 @@
     filesList.innerHTML = '';
     desktopTree.innerHTML = '';
 
-    const rootOrder = ['profile', 'memories', 'agents', 'skills', 'rules', 'inbox'];
+    const rootOrder = ['profile', 'projects', 'memories', 'agents', 'skills', 'rules', 'inbox'];
     rootOrder.forEach((folder) => {
       const group = nodes.filter((n) => n.folder === folder);
       if (!group.length) return;

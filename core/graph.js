@@ -3,6 +3,7 @@
 
   const FOLDER_COLORS = {
     profile: '#E4E4E7',
+    projects: '#38BDF8',
     memories: '#34D399',
     'memories/projects': '#38BDF8',
     'memories/tech': '#F472B6',
