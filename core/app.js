@@ -86,6 +86,100 @@
 
   document.getElementById('reset-graph-btn').addEventListener('click', () => graph.resetView());
 
+  // Obsidian-style Graph Controls
+  const GRAPH_SETTINGS_KEY = 'brepo_graph_settings';
+  const graphPanel = document.getElementById('graph-controls-panel');
+  const graphSettingsBtn = document.getElementById('graph-settings-btn');
+  const graphLocalBtn = document.getElementById('graph-local-btn');
+
+  function loadGraphSettings() {
+    try {
+      const raw = localStorage.getItem(GRAPH_SETTINGS_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  function saveGraphSettings(s) {
+    try {
+      localStorage.setItem(GRAPH_SETTINGS_KEY, JSON.stringify(s));
+    } catch (_) {}
+  }
+
+  const sliderBindings = [
+    ['opt-text-fade', 'val-text-fade', 'textFadeThreshold', 2],
+    ['opt-node-size', 'val-node-size', 'nodeSizeScale', 1],
+    ['opt-link-thick', 'val-link-thick', 'linkThickness', 1],
+    ['opt-center-force', 'val-center-force', 'centerForce', 2],
+    ['opt-repel-force', 'val-repel-force', 'repelForce', 0],
+    ['opt-link-force', 'val-link-force', 'linkForce', 1],
+    ['opt-link-dist', 'val-link-dist', 'linkDistance', 0]
+  ];
+
+  function syncGraphControlsUI(s) {
+    document.getElementById('opt-orphans').checked = !!s.showOrphans;
+    document.getElementById('opt-arrows').checked = !!s.showArrows;
+    sliderBindings.forEach(([inputId, valId, key, decimals]) => {
+      const input = document.getElementById(inputId);
+      const valEl = document.getElementById(valId);
+      if (input && valEl && s[key] !== undefined) {
+        input.value = String(s[key]);
+        valEl.textContent = Number(s[key]).toFixed(decimals);
+      }
+    });
+  }
+
+  const savedGraphSettings = loadGraphSettings();
+  if (savedGraphSettings) {
+    graph.updateSettings(savedGraphSettings);
+  }
+  syncGraphControlsUI(graph.settings);
+
+  graphSettingsBtn.addEventListener('click', () => {
+    const isHidden = graphPanel.classList.toggle('hidden');
+    graphSettingsBtn.setAttribute('aria-expanded', String(!isHidden));
+    graphSettingsBtn.classList.toggle('active', !isHidden);
+  });
+
+  document.getElementById('graph-defaults-btn').addEventListener('click', () => {
+    const defaults = graph.resetSettings();
+    syncGraphControlsUI(defaults);
+    saveGraphSettings(defaults);
+  });
+
+  document.getElementById('graph-search-input').addEventListener('input', (e) => {
+    graph.setSearch(e.target.value);
+  });
+
+  document.getElementById('opt-orphans').addEventListener('change', (e) => {
+    graph.updateSettings({ showOrphans: e.target.checked });
+    saveGraphSettings(graph.settings);
+  });
+
+  document.getElementById('opt-arrows').addEventListener('change', (e) => {
+    graph.updateSettings({ showArrows: e.target.checked });
+    saveGraphSettings(graph.settings);
+  });
+
+  sliderBindings.forEach(([inputId, valId, key, decimals]) => {
+    const input = document.getElementById(inputId);
+    const valEl = document.getElementById(valId);
+    input.addEventListener('input', (e) => {
+      const num = parseFloat(e.target.value);
+      valEl.textContent = num.toFixed(decimals);
+      graph.updateSettings({ [key]: num });
+      saveGraphSettings(graph.settings);
+    });
+  });
+
+  let localGraphActive = false;
+  graphLocalBtn.addEventListener('click', () => {
+    if (!state.activeNode) return;
+    localGraphActive = !localGraphActive;
+    graphLocalBtn.classList.toggle('active', localGraphActive);
+    graph.setLocalNode(localGraphActive ? state.activeNode.id : null);
+  });
+
   // Category Pills
   const categoryPills = document.getElementById('category-pills');
   const folders = ['all', 'profile', 'memories', 'agents', 'skills', 'rules', 'inbox'];
@@ -154,6 +248,10 @@
     const node = byId.get(nodeId);
     if (!node) return;
     state.activeNode = node;
+    graphLocalBtn.classList.remove('hidden');
+    if (localGraphActive) {
+      graph.setLocalNode(node.id);
+    }
 
     document.getElementById('reader-path').textContent = node.path;
     const bodyEl = document.getElementById('reader-body');

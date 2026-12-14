@@ -92,6 +92,124 @@ html, body {
 
 .graph-toolbar > * { pointer-events: auto; }
 
+.graph-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-ghost.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-link {
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  font-size: 11px;
+  cursor: pointer;
+}
+.btn-link:hover { text-decoration: underline; }
+
+.graph-controls {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  z-index: 15;
+  width: 248px;
+  max-height: calc(100% - 120px);
+  overflow-y: auto;
+  background: rgba(17, 17, 19, 0.94);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.graph-controls-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+.graph-section {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 0;
+}
+.graph-section:last-child { border-bottom: none; padding-bottom: 0; }
+
+.graph-section summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+.graph-section summary::after {
+  content: '+';
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+.graph-section[open] summary::after { content: '−'; }
+
+.graph-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.graph-search-input {
+  width: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 12px;
+  outline: none;
+}
+.graph-search-input:focus { border-color: var(--accent); }
+
+.graph-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.graph-toggle input { accent-color: var(--accent); cursor: pointer; }
+
+.graph-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.graph-slider-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.graph-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .pill-row {
   display: flex;
   gap: 6px;

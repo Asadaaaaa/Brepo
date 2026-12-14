@@ -64,8 +64,75 @@
       <section id="view-brain" class="view active">
         <div class="graph-toolbar">
           <div id="category-pills" class="pill-row"></div>
-          <button id="reset-graph-btn" class="btn-ghost mono" type="button" title="Reset view">Reset</button>
+          <div class="graph-toolbar-actions">
+            <button id="graph-local-btn" class="btn-ghost mono hidden" type="button" title="Toggle Local Graph">Local</button>
+            <button id="graph-settings-btn" class="btn-ghost mono" type="button" title="Graph settings" aria-expanded="false" aria-controls="graph-controls-panel">⚙ Graph</button>
+            <button id="reset-graph-btn" class="btn-ghost mono" type="button" title="Reset view">Reset</button>
+          </div>
         </div>
+
+        <aside id="graph-controls-panel" class="graph-controls hidden" aria-label="Graph Settings">
+          <div class="graph-controls-header">
+            <span class="mono muted">GRAPH SETTINGS</span>
+            <button id="graph-defaults-btn" class="btn-link mono" type="button">Restore</button>
+          </div>
+
+          <details open class="graph-section">
+            <summary>Filters</summary>
+            <div class="graph-section-body">
+              <input id="graph-search-input" class="graph-search-input" type="search" placeholder="Search nodes..." autocomplete="off" />
+              <label class="graph-toggle">
+                <span>Orphans</span>
+                <input id="opt-orphans" type="checkbox" checked />
+              </label>
+            </div>
+          </details>
+
+          <details open class="graph-section">
+            <summary>Display</summary>
+            <div class="graph-section-body">
+              <label class="graph-toggle">
+                <span>Arrows</span>
+                <input id="opt-arrows" type="checkbox" checked />
+              </label>
+              <label class="graph-slider">
+                <div class="graph-slider-head"><span>Text fade</span><span id="val-text-fade" class="mono muted">0.75</span></div>
+                <input id="opt-text-fade" type="range" min="0.2" max="2.2" step="0.05" value="0.75" />
+              </label>
+              <label class="graph-slider">
+                <div class="graph-slider-head"><span>Node size</span><span id="val-node-size" class="mono muted">1.0</span></div>
+                <input id="opt-node-size" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
+              </label>
+              <label class="graph-slider">
+                <div class="graph-slider-head"><span>Link thickness</span><span id="val-link-thick" class="mono muted">1.0</span></div>
+                <input id="opt-link-thick" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+              </label>
+            </div>
+          </details>
+
+          <details class="graph-section">
+            <summary>Forces</summary>
+            <div class="graph-section-body">
+              <label class="graph-slider">
+                <div class="graph-slider-head"><span>Center force</span><span id="val-center-force" class="mono muted">0.25</span></div>
+                <input id="opt-center-force" type="range" min="0" max="1.0" step="0.05" value="0.25" />
+              </label>
+              <label class="graph-slider">
+                <div class="graph-slider-head"><span>Repel force</span><span id="val-repel-force" class="mono muted">650</span></div>
+                <input id="opt-repel-force" type="range" min="150" max="1800" step="50" value="650" />
+              </label>
+              <label class="graph-slider">
+                <div class="graph-slider-head"><span>Link force</span><span id="val-link-force" class="mono muted">1.0</span></div>
+                <input id="opt-link-force" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
+              </label>
+              <label class="graph-slider">
+                <div class="graph-slider-head"><span>Link distance</span><span id="val-link-dist" class="mono muted">100</span></div>
+                <input id="opt-link-dist" type="range" min="40" max="260" step="10" value="100" />
+              </label>
+            </div>
+          </details>
+        </aside>
+
         <canvas id="brain-canvas"></canvas>
       </section>
 
