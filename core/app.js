@@ -244,22 +244,66 @@
     categoryPills.appendChild(btn);
   });
 
-  // Render Files & Desktop Sidebar Tree
-  function renderFiles() {
-    const filesList = document.getElementById('files-list');
-    const desktopTree = document.getElementById('desktop-tree');
-    filesList.innerHTML = '';
-    desktopTree.innerHTML = '';
+  // Recursive folder tree builder (supports arbitrary sub-sub-folders)
+  function buildFolderTree(items) {
+    const root = { name: '', path: '', folders: new Map(), files: [] };
+    items.forEach((n) => {
+      const parts = String(n.path || '').split('/').filter(Boolean);
+      let curr = root;
+      for (let i = 0; i < parts.length - 1; i++) {
+        const seg = parts[i];
+        const segPath = parts.slice(0, i + 1).join('/');
+        if (!curr.folders.has(seg)) {
+          curr.folders.set(seg, { name: seg, path: segPath, folders: new Map(), files: [] });
+        }
+        curr = curr.folders.get(seg);
+      }
+      curr.files.push(n);
+    });
+    return root;
+  }
 
-    ['profile', 'memories', 'agents', 'skills', 'rules', 'inbox'].forEach((folder) => {
-      const group = nodes.filter((n) => n.folder === folder);
-      if (!group.length) return;
+  function countTreeFiles(node) {
+    let total = node.files.length;
+    node.folders.forEach((child) => { total += countTreeFiles(child); });
+    return total;
+  }
 
-      // Mobile/Files tab
-      const sec = document.createElement('div');
-      sec.className = 'folder-group';
-      sec.innerHTML = `<div class="folder-title"><span class="dot" style="background:${colors[folder]}"></span>${folder}/ (${group.length})</div>`;
-      group.forEach((n) => {
+  function renderTreeBranch(branch, depth, isDesktop) {
+    const frag = document.createDocumentFragment();
+    const sortedFolders = Array.from(branch.folders.values()).sort((a, b) => a.name.localeCompare(b.name));
+    const sortedFiles = branch.files.slice().sort((a, b) => a.title.localeCompare(b.title));
+
+    sortedFolders.forEach((sub) => {
+      const details = document.createElement('details');
+      details.className = isDesktop ? 'tree-folder' : 'files-folder';
+      if (depth < 1) details.open = true;
+
+      const summary = document.createElement('summary');
+      summary.className = isDesktop ? 'tree-folder-head' : 'folder-title folder-summary';
+      const dotColor = colors[sub.path] || colors[sub.path.split('/')[0]] || '#A1A1AA';
+      const count = countTreeFiles(sub);
+      summary.innerHTML = `<span class="tree-caret">▸</span><span class="dot" style="background:${dotColor}"></span><span class="truncate">${window.BrepoParser.escapeHtml(sub.name)}/</span><span class="mono muted tree-count">${count}</span>`;
+      details.appendChild(summary);
+
+      const childrenWrap = document.createElement('div');
+      childrenWrap.className = isDesktop ? 'tree-children' : 'files-children';
+      childrenWrap.appendChild(renderTreeBranch(sub, depth + 1, isDesktop));
+      details.appendChild(childrenWrap);
+
+      frag.appendChild(details);
+    });
+
+    sortedFiles.forEach((n) => {
+      if (isDesktop) {
+        const item = document.createElement('div');
+        item.className = 'tree-item truncate' + (state.activeNode && state.activeNode.id === n.id ? ' active' : '');
+        item.dataset.treeNodeId = n.id;
+        item.textContent = n.title;
+        item.title = n.path;
+        item.addEventListener('click', () => openNode(n.id));
+        frag.appendChild(item);
+      } else {
         const row = document.createElement('div');
         row.className = 'file-row';
         row.innerHTML = `
@@ -270,22 +314,39 @@
           ${n.sensitivity === 'private' ? '<span class="tag-badge tag-private">private</span>' : ''}
         `;
         row.addEventListener('click', () => openNode(n.id));
-        sec.appendChild(row);
-      });
-      filesList.appendChild(sec);
+        frag.appendChild(row);
+      }
+    });
 
-      // Desktop sidebar tree
-      const dSec = document.createElement('div');
-      dSec.className = 'folder-group';
-      dSec.innerHTML = `<div class="folder-title"><span class="dot" style="background:${colors[folder]}"></span>${folder}/</div>`;
-      group.forEach((n) => {
-        const item = document.createElement('div');
-        item.className = 'tree-item truncate';
-        item.textContent = n.title;
-        item.addEventListener('click', () => openNode(n.id));
-        dSec.appendChild(item);
-      });
-      desktopTree.appendChild(dSec);
+    return frag;
+  }
+
+  // Render Files & Desktop Sidebar Tree
+  function renderFiles() {
+    const filesList = document.getElementById('files-list');
+    const desktopTree = document.getElementById('desktop-tree');
+    filesList.innerHTML = '';
+    desktopTree.innerHTML = '';
+
+    const rootOrder = ['profile', 'memories', 'agents', 'skills', 'rules', 'inbox'];
+    rootOrder.forEach((folder) => {
+      const group = nodes.filter((n) => n.folder === folder);
+      if (!group.length) return;
+
+      const tree = buildFolderTree(group);
+      const topBranch = tree.folders.get(folder);
+      if (!topBranch) return;
+
+      const mobileWrap = document.createElement('div');
+      mobileWrap.className = 'folder-group';
+      const mobileHolder = { folders: new Map([[folder, topBranch]]), files: [] };
+      mobileWrap.appendChild(renderTreeBranch(mobileHolder, 0, false));
+      filesList.appendChild(mobileWrap);
+
+      const desktopWrap = document.createElement('div');
+      desktopWrap.className = 'folder-group';
+      desktopWrap.appendChild(renderTreeBranch(mobileHolder, 0, true));
+      desktopTree.appendChild(desktopWrap);
     });
   }
 
@@ -294,6 +355,9 @@
     const node = byId.get(nodeId);
     if (!node) return;
     state.activeNode = node;
+    document.querySelectorAll('[data-tree-node-id]').forEach((el) => {
+      el.classList.toggle('active', el.dataset.treeNodeId === node.id);
+    });
     graphLocalBtn.classList.remove('hidden');
     if (localGraphActive) {
       graph.setLocalNode(node.id);

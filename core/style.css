@@ -856,3 +856,82 @@ html, body {
   flex-direction: column;
   gap: 10px;
 }
+
+/* Recursive Nested Folder Tree (Sub-sub-folders) */
+.tree-folder, .files-folder {
+  margin-bottom: 4px;
+}
+
+.tree-folder > summary,
+.files-folder > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tree-folder > summary::-webkit-details-marker,
+.files-folder > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tree-folder-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.tree-folder-head:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.folder-summary {
+  padding: 5px 6px;
+  border-radius: 5px;
+}
+.folder-summary:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.tree-caret {
+  display: inline-block;
+  width: 10px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  transition: transform 0.12s ease;
+}
+
+details[open] > summary > .tree-caret {
+  transform: rotate(90deg);
+}
+
+.tree-count {
+  margin-left: auto;
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+.tree-children {
+  margin-left: 10px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+  margin-top: 2px;
+}
+
+.files-children {
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+  margin-top: 4px;
+}
+
+.tree-item.active {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--accent);
+}

@@ -240,7 +240,9 @@
     const fallback = ['#2DD4BF', '#FB923C', '#C084FC', '#4ADE80', '#F43F5E', '#818CF8'];
     nodes.forEach((n) => {
       const parts = String(n.path || '').split('/').filter(Boolean);
-      const grp = parts.length >= 3 ? (parts[0] === 'skills' && parts[1] === 'builtin' ? 'skills' : `${parts[0]}/${parts[1]}`) : (n.folder || 'other');
+      const grp = parts.length >= 3
+        ? (parts[0] === 'skills' && parts[1] === 'builtin' && parts.length === 3 ? 'skills' : parts.slice(0, -1).join('/'))
+        : (n.folder || 'other');
       map.set(grp, (map.get(grp) || 0) + 1);
     });
     return Array.from(map.entries())

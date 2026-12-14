@@ -39,8 +39,8 @@
   function getNodeGroup(n) {
     const parts = String(n.path || '').split('/').filter(Boolean);
     if (parts.length >= 3) {
-      if (parts[0] === 'skills' && parts[1] === 'builtin') return 'skills';
-      return `${parts[0]}/${parts[1]}`;
+      if (parts[0] === 'skills' && parts[1] === 'builtin' && parts.length === 3) return 'skills';
+      return parts.slice(0, -1).join('/');
     }
     return n.folder || parts[0] || 'other';
   }
