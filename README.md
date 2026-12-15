@@ -33,14 +33,48 @@ brepo/
 │   ├── builtin/                  # interview-me, no-ai-slop, humanizer, memory-gardener, critical-thinker
 │   └── custom/                   # Your personal skills
 ├── profile/                      # Core user memory & coverage.json
+├── projects/                     # Per-project notes & technical specs
 ├── memories/                     # Notes & artifacts (.md, .json, .html)
-├── agents/                       # Custom AI personas
+├── agents/                       # Custom AI personas (e.g. jarvis.md)
 ├── rules/                        # security.md & brain-maintenance.md
 ├── inbox/                        # Raw brain dumps
 ├── logs/                         # changelog.md audit trail
 ├── assets/                       # Local images/media
+├── integrations/
+│   └── antigravity-plugin/       # Optional global Antigravity plugin + auto-sync hook
 └── local-only/                   # Gitignored sensitive files
 ```
+
+## Global AI Setup (Antigravity Plugin & Auto-Sync)
+
+By default, AI agents only load `BRAIN.md` when you open your Brepo folder. To make your Brain and the **J.A.R.V.I.S.** persona (`agents/jarvis.md`) available globally across **every project**—with automatic `build.js` and GitHub sync—install the bundled Antigravity plugin:
+
+1. **Copy the plugin** to your global Antigravity plugins folder:
+   - **Windows (PowerShell):**
+     ```powershell
+     Copy-Item -Recurse "integrations\antigravity-plugin" "$env:USERPROFILE\.gemini\config\plugins\brepo-brain"
+     ```
+   - **macOS / Linux:**
+     ```bash
+     mkdir -p ~/.gemini/config/plugins
+     cp -r integrations/antigravity-plugin ~/.gemini/config/plugins/brepo-brain
+     ```
+
+2. **Configure your paths** inside `~/.gemini/config/plugins/brepo-brain/`:
+   - Replace `<PATH_TO_YOUR_BREPO>` with the absolute path to your private Brepo repo (e.g. `d:/Code/MyBrepo` or `/Users/you/MyBrepo`) in:
+     - `rules/AGENTS.md` (also replace `<PATH_TO_PLUGIN>` with your plugin folder path)
+     - `skills/brepo-sync/SKILL.md`
+     - `scripts/sync-brain.mjs` (or set the `BREPO_DIR` environment variable)
+
+3. **Verify GitHub push access** from your private Brepo clone so the auto-sync script can push without interactive prompts:
+   ```bash
+   git push origin main
+   ```
+
+4. **Start a new Antigravity session** in any workspace. From now on:
+   - The agent adopts J.A.R.V.I.S. and reads `profile/overview.md` + `INDEX.md` automatically.
+   - Meaningful project work triggers a Brain update (`projects/`, `memories/lessons/`, `logs/changelog.md`).
+   - The `Stop` hook runs `sync-brain.mjs` whenever your Brepo has uncommitted changes: it pulls `origin/main`, runs `node build.js`, commits, and pushes to GitHub.
 
 ## AI Agent Protocol
 

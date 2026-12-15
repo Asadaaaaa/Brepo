@@ -9,7 +9,7 @@ Make your personal Brepo repository and J.A.R.V.I.S. persona **global** across e
    - **macOS / Linux:** `~/.gemini/config/plugins/brepo-brain/`
 
 2. Replace `<PATH_TO_YOUR_BREPO>` with the absolute path to your private Brepo clone (e.g. `d:/Code/MyBrepo` or `/Users/you/MyBrepo`) in:
-   - `rules/AGENTS.md`
+   - `rules/AGENTS.md` (also replace `<PATH_TO_PLUGIN>` with `~/.gemini/config/plugins/brepo-brain`)
    - `skills/brepo-sync/SKILL.md`
    - `scripts/sync-brain.mjs` (or set the `BREPO_DIR` environment variable)
 
