@@ -1,0 +1,11 @@
+{
+  "brepo-auto-sync": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./scripts/sync-brain.mjs --hook",
+        "timeout": 25
+      }
+    ]
+  }
+}
