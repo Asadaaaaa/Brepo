@@ -118,12 +118,15 @@ function lintVault(root, opts = {}) {
     }
   }
 
-  // Ensure projects/ is gitignored
+  // Ensure root /projects/ is gitignored (without accidentally ignoring knowledge/projects/)
   const giPath = path.join(root, '.gitignore');
   if (fs.existsSync(giPath)) {
     const giRaw = fs.readFileSync(giPath, 'utf8');
-    if (!/^projects\/?\s*$/m.test(giRaw)) {
-      errors.push('[security] .gitignore must ignore projects/ so project code never enters Brepo/MyBrepo Git.');
+    if (!/^\/?projects\/?\s*$/m.test(giRaw)) {
+      errors.push('[security] .gitignore must ignore /projects/ so project code never enters Brepo/MyBrepo Git.');
+    }
+    if (/^projects\/?\s*$/m.test(giRaw)) {
+      warnings.push('[security] Use root-anchored /projects/ in .gitignore so knowledge/projects/ stays tracked.');
     }
   } else {
     warnings.push('[security] .gitignore is missing.');

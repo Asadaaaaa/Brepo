@@ -11,11 +11,11 @@ const POLYGLOT_GITIGNORE_SECTIONS = [
   {
     title: 'Brepo Workspace & Optional Local Scratch',
     entries: [
-      'projects/',
-      'local-only/',
-      'factory/_staging/',
-      '_generated/indexes/search-index.json',
-      '_generated/indexes/embeddings.json'
+      '/projects/',
+      '/local-only/',
+      '/factory/_staging/',
+      '/_generated/indexes/search-index.json',
+      '/_generated/indexes/embeddings.json'
     ]
   },
   {

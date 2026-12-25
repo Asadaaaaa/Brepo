@@ -1,17 +1,17 @@
 # Brepo v2.1 Universal Multi-Device .gitignore
 
-# Brepo Workspace & Optional Local Scratch
-projects/
-local-only/
-factory/_staging/
-_generated/indexes/search-index.json
-_generated/indexes/embeddings.json
+# Brepo Workspace & Optional Local Scratch (leading slash anchors to repo root so knowledge/projects/ stays tracked!)
+/projects/
+/local-only/
+/factory/_staging/
+/_generated/indexes/search-index.json
+/_generated/indexes/embeddings.json
 
 # Derived outputs (generated_policy: local — rebuilt per device via `node tools/brepo.js sync` or `node build.js`)
 # Comment these three lines out if you switch manifest.yaml -> generated_policy: tracked
-_generated/
-brain-data.js
-INDEX.md
+/_generated/
+/brain-data.js
+/INDEX.md
 
 # Secrets, Keys & Environment Files
 .env
