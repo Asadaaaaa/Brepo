@@ -1,22 +1,22 @@
-name: Sync Brepo Index
+name: Sync & Verify Brepo Knowledge Factory
 
 on:
   push:
     branches: [main, master]
     paths:
-      - 'profile/**'
-      - 'memories/**'
+      - 'sources/**'
+      - 'knowledge/**'
+      - 'factory/**'
       - 'agents/**'
-      - 'skills/**'
-      - 'rules/**'
-      - 'inbox/**'
+      - 'tools/**'
+      - 'tests/**'
       - 'build.js'
 
 permissions:
   contents: write
 
 jobs:
-  sync:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -27,17 +27,23 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Run build.js
-        run: node build.js
-
-      - name: Commit updated brain-data.js and INDEX.md
+      - name: Rebuild, lint & run eval suite
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add brain-data.js INDEX.md
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(brepo): sync brain-data.js and INDEX.md [skip ci]"
-            git push
+          node build.js
+          node tools/brepo.js lint --strict
+          node --test tests/eval/*.test.js
+
+      - name: Commit derived outputs only when generated_policy is tracked
+        run: |
+          POLICY=$(node -e "const { loadManifest } = require('./tools/lib/model'); console.log(loadManifest('.').settings.generated_policy || 'local');")
+          if [ "$POLICY" = "tracked" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add brain-data.js INDEX.md _generated/
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(brepo): sync derived outputs [skip ci]"
+              git push
+            fi
           else
-            echo "No changes to commit."
+            echo "generated_policy=local — skipping derived commit."
           fi

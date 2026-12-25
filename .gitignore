@@ -1,18 +1,127 @@
-# Strictly local sensitive files (never committed)
-local-only/
+# Brepo v2.1 Universal Multi-Device .gitignore
 
-# OS files
+# Brepo Workspace & Optional Local Scratch
+projects/
+local-only/
+factory/_staging/
+_generated/indexes/search-index.json
+_generated/indexes/embeddings.json
+
+# Derived outputs (generated_policy: local — rebuilt per device via `node tools/brepo.js sync` or `node build.js`)
+# Comment these three lines out if you switch manifest.yaml -> generated_policy: tracked
+_generated/
+brain-data.js
+INDEX.md
+
+# Secrets, Keys & Environment Files
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+*credentials*.json
+service-account*.json
+
+# JavaScript / TypeScript / Node / Bun / Deno
+node_modules/
+.bun/
+.npm/
+.pnpm-store/
+.yarn/cache/
+.next/
+.nuxt/
+.svelte-kit/
+.astro/
+.turbo/
+.parcel-cache/
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Go / Rust / C / C++
+target/
+cmake-build-*/
+*.exe
+*.dll
+*.so
+*.dylib
+*.o
+*.obj
+*.out
+
+# Java / Kotlin / Android / Flutter / Dart
+.gradle/
+*.apk
+*.aab
+*.jar
+*.class
+.dart_tool/
+.flutter-plugins*
+
+# C# / .NET / PHP / Ruby
+bin/
+obj/
+vendor/
+.bundle/
+
+# Infrastructure, Databases & Logs
+.terraform/
+*.tfstate
+*.tfstate.*
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Video Editing, Audio & Design Heavy Media
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.mxf
+*.wav
+*.psd
+*.psb
+*.aep
+*.prproj
+*.blend1
+Adobe Premiere Pro Auto-Save/
+*Media Cache*
+
+# Academic, Office Temp, OS & IDE
+~$*.docx
+~$*.pptx
+~$*.xlsx
+*.aux
+*.bbl
+*.blg
+*.synctex.gz
+*.fdb_latexmk
+*.fls
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-# Editor & IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 *.tmp
-
-# Dependencies & logs
-node_modules/
-*.log

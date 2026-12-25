@@ -3,16 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Brepo — Second Brain & AI Context Hub</title>
+  <title>Brepo v2.1 — Universal Projects Hub &amp; Knowledge Factory</title>
   <link rel="stylesheet" href="core/style.css" />
 </head>
 <body>
+  <div id="missing-data-banner" class="notice-banner notice-warn hidden" style="margin:16px;">
+    <strong>Vault not compiled locally yet.</strong> Since <code>generated_policy</code> defaults to <code>local</code> for conflict-free multi-device sync, run <code>node tools/brepo.js sync</code> (or <code>node build.js</code>) once on this device, then reload <code>index.html</code>.
+  </div>
+
   <div id="app" class="app-shell">
-    <!-- Desktop Left Sidebar / Mobile Floating Bottom Navbar -->
+    <!-- Desktop Left Sidebar / Mobile Floating Bottom Navbar (5 clean tabs) -->
     <nav class="nav-rail" aria-label="Primary Navigation">
       <div class="brand-header">
         <span class="brand-dot" aria-hidden="true"></span>
         <span class="brand-name">Brepo</span>
+        <span id="version-pill" class="mono stats-pill">v2.1</span>
         <span id="stats-pill" class="mono stats-pill">0</span>
       </div>
 
@@ -29,19 +34,34 @@
           <span>Brain</span>
         </button>
 
-        <button class="nav-btn" data-tab="files" type="button">
+        <button class="nav-btn" data-tab="projects" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <rect x="3" y="4" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="4" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="6" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="6" rx="1.5"></rect>
           </svg>
-          <span>Files</span>
+          <span>Projects</span>
+          <span id="projects-badge" class="mono badge hidden">0</span>
         </button>
 
-        <button class="nav-btn" data-tab="search" type="button">
+        <button class="nav-btn" data-tab="factory" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
+            <line x1="12" y1="12" x2="20" y2="7.5"></line>
+            <line x1="12" y1="12" x2="4" y2="7.5"></line>
+            <line x1="12" y1="12" x2="12" y2="21"></line>
+          </svg>
+          <span>Factory</span>
+          <span id="factory-badge" class="mono badge badge-amber hidden">0</span>
+        </button>
+
+        <button class="nav-btn" data-tab="explore" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7"></circle>
             <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
           </svg>
-          <span>Search</span>
+          <span>Explore</span>
         </button>
 
         <button class="nav-btn" data-tab="context" type="button">
@@ -66,7 +86,7 @@
           <div id="category-pills" class="pill-row"></div>
           <div class="graph-toolbar-actions">
             <button id="graph-local-btn" class="btn-ghost mono hidden" type="button" title="Toggle Local Graph">Local</button>
-            <button id="graph-settings-btn" class="btn-ghost mono" type="button" title="Graph settings" aria-expanded="false" aria-controls="graph-controls-panel">⚙ Graph</button>
+            <button id="graph-settings-btn" class="btn-ghost mono" type="button" title="Graph settings" aria-expanded="false" aria-controls="graph-controls-panel">Graph</button>
             <button id="reset-graph-btn" class="btn-ghost mono" type="button" title="Reset view">Reset</button>
           </div>
         </div>
@@ -78,20 +98,23 @@
           </div>
 
           <details open class="graph-section">
-            <summary>Filters</summary>
+            <summary>Filters &amp; Layers</summary>
             <div class="graph-section-body">
               <input id="graph-search-input" class="graph-search-input" type="search" placeholder="Search nodes..." autocomplete="off" />
-              <label class="graph-toggle">
-                <span>Orphans</span>
-                <input id="opt-orphans" type="checkbox" checked />
+              <label class="graph-toggle"><span>Factory ledger</span><input id="opt-factory" type="checkbox" /></label>
+              <label class="graph-toggle"><span>Superseded / retracted</span><input id="opt-superseded" type="checkbox" /></label>
+              <label class="graph-toggle"><span>Orphans</span><input id="opt-orphans" type="checkbox" checked /></label>
+              <label class="graph-toggle"><span>Lineage edges</span><input id="opt-lineage-links" type="checkbox" checked /></label>
+              <label class="graph-toggle"><span>Supersedes chain</span><input id="opt-supersedes-links" type="checkbox" checked /></label>
+              <label class="graph-toggle"><span>Tag links</span><input id="opt-weak-links" type="checkbox" /></label>
+              <label class="graph-toggle"><span>Group clusters</span><input id="opt-cluster-groups" type="checkbox" checked /></label>
+              <label class="graph-slider">
+                <div class="graph-slider-head"><span>As-Of date</span><button id="opt-as-of-clear" class="btn-link mono" type="button">Today</button></div>
+                <input id="opt-as-of" class="graph-search-input" type="date" />
               </label>
-              <label class="graph-toggle">
-                <span>Tag links</span>
-                <input id="opt-weak-links" type="checkbox" />
-              </label>
-              <label class="graph-toggle">
-                <span>Group clusters</span>
-                <input id="opt-cluster-groups" type="checkbox" checked />
+              <label class="graph-slider">
+                <div class="graph-slider-head"><span>Local depth</span><span id="val-local-depth" class="mono muted">1</span></div>
+                <input id="opt-local-depth" type="range" min="1" max="3" step="1" value="1" />
               </label>
             </div>
           </details>
@@ -101,47 +124,23 @@
             <div id="graph-groups-list" class="graph-section-body graph-groups-list"></div>
           </details>
 
-          <details open class="graph-section">
+          <details class="graph-section">
             <summary>Display</summary>
             <div class="graph-section-body">
-              <label class="graph-toggle">
-                <span>Arrows</span>
-                <input id="opt-arrows" type="checkbox" />
-              </label>
-              <label class="graph-slider">
-                <div class="graph-slider-head"><span>Text fade</span><span id="val-text-fade" class="mono muted">0.75</span></div>
-                <input id="opt-text-fade" type="range" min="0.2" max="2.2" step="0.05" value="0.75" />
-              </label>
-              <label class="graph-slider">
-                <div class="graph-slider-head"><span>Node size</span><span id="val-node-size" class="mono muted">1.0</span></div>
-                <input id="opt-node-size" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
-              </label>
-              <label class="graph-slider">
-                <div class="graph-slider-head"><span>Link thickness</span><span id="val-link-thick" class="mono muted">1.0</span></div>
-                <input id="opt-link-thick" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
-              </label>
+              <label class="graph-toggle"><span>Arrows</span><input id="opt-arrows" type="checkbox" /></label>
+              <label class="graph-slider"><div class="graph-slider-head"><span>Text fade</span><span id="val-text-fade" class="mono muted">0.95</span></div><input id="opt-text-fade" type="range" min="0.2" max="2.2" step="0.05" value="0.95" /></label>
+              <label class="graph-slider"><div class="graph-slider-head"><span>Node size</span><span id="val-node-size" class="mono muted">1.0</span></div><input id="opt-node-size" type="range" min="0.5" max="2.0" step="0.1" value="1.0" /></label>
+              <label class="graph-slider"><div class="graph-slider-head"><span>Link thickness</span><span id="val-link-thick" class="mono muted">1.0</span></div><input id="opt-link-thick" type="range" min="0.4" max="2.5" step="0.1" value="1.0" /></label>
             </div>
           </details>
 
           <details class="graph-section">
             <summary>Forces</summary>
             <div class="graph-section-body">
-              <label class="graph-slider">
-                <div class="graph-slider-head"><span>Center force</span><span id="val-center-force" class="mono muted">0.12</span></div>
-                <input id="opt-center-force" type="range" min="0" max="1.0" step="0.02" value="0.12" />
-              </label>
-              <label class="graph-slider">
-                <div class="graph-slider-head"><span>Repel force</span><span id="val-repel-force" class="mono muted">2200</span></div>
-                <input id="opt-repel-force" type="range" min="400" max="5000" step="100" value="2200" />
-              </label>
-              <label class="graph-slider">
-                <div class="graph-slider-head"><span>Link force</span><span id="val-link-force" class="mono muted">0.6</span></div>
-                <input id="opt-link-force" type="range" min="0.1" max="2.5" step="0.1" value="0.6" />
-              </label>
-              <label class="graph-slider">
-                <div class="graph-slider-head"><span>Link distance</span><span id="val-link-dist" class="mono muted">135</span></div>
-                <input id="opt-link-dist" type="range" min="50" max="320" step="10" value="135" />
-              </label>
+              <label class="graph-slider"><div class="graph-slider-head"><span>Center force</span><span id="val-center-force" class="mono muted">0.12</span></div><input id="opt-center-force" type="range" min="0" max="1.0" step="0.02" value="0.12" /></label>
+              <label class="graph-slider"><div class="graph-slider-head"><span>Repel force</span><span id="val-repel-force" class="mono muted">2200</span></div><input id="opt-repel-force" type="range" min="400" max="5000" step="100" value="2200" /></label>
+              <label class="graph-slider"><div class="graph-slider-head"><span>Link force</span><span id="val-link-force" class="mono muted">0.6</span></div><input id="opt-link-force" type="range" min="0.1" max="2.5" step="0.1" value="0.6" /></label>
+              <label class="graph-slider"><div class="graph-slider-head"><span>Link distance</span><span id="val-link-dist" class="mono muted">135</span></div><input id="opt-link-dist" type="range" min="50" max="320" step="10" value="135" /></label>
             </div>
           </details>
         </aside>
@@ -149,36 +148,119 @@
         <canvas id="brain-canvas"></canvas>
       </section>
 
-      <!-- Files Explorer View (Mobile / Direct Tab) -->
-      <section id="view-files" class="view">
+      <!-- Universal Projects Hub View -->
+      <section id="view-projects" class="view">
         <div class="view-header">
-          <h1>Files</h1>
+          <h1>Projects</h1>
+          <span id="device-pill" class="mono muted" style="font-size:11px;"></span>
+        </div>
+        <div id="projects-kpis" class="kpi-strip"></div>
+        <div class="subtab-bar">
+          <button class="subtab projects-subtab active" data-projects-tab="list" type="button">Projects</button>
+          <button class="subtab projects-subtab" data-projects-tab="schedule" type="button">Schedule</button>
+          <button class="subtab projects-subtab" data-projects-tab="people" type="button">People</button>
+        </div>
+        <div id="projects-body" class="panel-scroll"></div>
+      </section>
+
+      <!-- Knowledge Factory View -->
+      <section id="view-factory" class="view">
+        <div class="view-header">
+          <h1>Knowledge Factory</h1>
+          <span class="mono muted" style="font-size:11px;">4-plane governance</span>
+        </div>
+        <div id="factory-kpis" class="kpi-strip"></div>
+        <div class="subtab-bar">
+          <button class="subtab factory-subtab active" data-factory-tab="queue" type="button">Queue</button>
+          <button class="subtab factory-subtab" data-factory-tab="timeline" type="button">Timeline</button>
+          <button class="subtab factory-subtab" data-factory-tab="health" type="button">Health</button>
+          <button class="subtab factory-subtab" data-factory-tab="entities" type="button">Entities</button>
+        </div>
+        <div id="factory-body" class="panel-scroll"></div>
+      </section>
+
+      <!-- Explore View (Merged BM25 Search + 4-Plane Files) -->
+      <section id="view-explore" class="view">
+        <div class="view-header">
+          <h1>Explore</h1>
           <span id="files-count" class="mono muted"></span>
         </div>
-        <div id="files-list" class="panel-scroll"></div>
-      </section>
-
-      <!-- Search View -->
-      <section id="view-search" class="view">
-        <div class="search-bar-wrap">
-          <input id="search-input" class="search-input" type="search" placeholder="Search title, path, tags, or content..." autocomplete="off" />
+        <div class="subtab-bar">
+          <button class="subtab explore-subtab active" data-explore-tab="search" type="button">BM25 Search</button>
+          <button class="subtab explore-subtab" data-explore-tab="files" type="button">4-Plane Files</button>
         </div>
-        <div id="tag-filters" class="pill-row search-tags"></div>
-        <div id="search-results" class="panel-scroll"></div>
+
+        <div id="explore-pane-search" class="context-pane">
+          <div class="search-bar-wrap">
+            <input id="search-input" class="search-input" type="search" placeholder="BM25 search across projects, facts, skills, guidance, notes..." autocomplete="off" />
+            <div class="search-filters-row">
+              <label class="inline-check"><input id="search-inc-notes" type="checkbox" checked /><span>Notes</span></label>
+              <label class="inline-check"><input id="search-inc-sources" type="checkbox" /><span>Sources</span></label>
+              <select id="search-type" class="filter-select">
+                <option value="">All types</option>
+                <option value="project">project</option>
+                <option value="entity">entity</option>
+                <option value="fact">fact</option>
+                <option value="event">event</option>
+                <option value="skill">skill</option>
+                <option value="guidance">guidance</option>
+                <option value="decision">decision</option>
+                <option value="note">note</option>
+                <option value="agent">agent</option>
+                <option value="source">source</option>
+              </select>
+              <select id="search-trust" class="filter-select">
+                <option value="">All trust</option>
+                <option value="owner">owner</option>
+                <option value="agent">agent</option>
+                <option value="external">external</option>
+              </select>
+              <input id="search-as-of" class="filter-select" type="date" title="Filter As-Of date" />
+            </div>
+          </div>
+          <div id="tag-filters" class="pill-row search-tags"></div>
+          <div id="search-results" class="panel-scroll"></div>
+        </div>
+
+        <div id="explore-pane-files" class="context-pane hidden">
+          <div id="files-list" class="panel-scroll"></div>
+        </div>
       </section>
 
-      <!-- Context Cart View -->
+      <!-- Context Hub View -->
       <section id="view-context" class="view">
         <div class="view-header">
-          <h1>Context Cart</h1>
-          <div class="header-actions">
+          <h1>Context Hub</h1>
+          <div id="context-header-actions" class="header-actions">
             <button id="bulk-add-btn" class="btn-ghost" type="button">Add Non-Private</button>
             <button id="clear-cart-btn" class="btn-ghost" type="button">Clear</button>
             <button id="copy-bundle-btn" class="btn-primary" type="button">Copy Bundle</button>
           </div>
         </div>
-        <p class="context-hint">Select notes to bundle into &lt;file&gt; blocks for any AI chat. Files marked <span class="mono tag-private">private</span> are excluded from bulk-add.</p>
-        <div id="context-list" class="panel-scroll"></div>
+        <div class="subtab-bar">
+          <button class="subtab context-subtab active" data-context-tab="cart" type="button">Manual Cart</button>
+          <button class="subtab context-subtab" data-context-tab="bootstrap" type="button">Bootstrap</button>
+          <button class="subtab context-subtab" data-context-tab="sleep" type="button">Sleep Pack</button>
+        </div>
+        <div id="context-pane-cart" class="context-pane">
+          <p class="context-hint">Select records to bundle into <code>&lt;file&gt;</code> blocks. <span class="mono tag-private">private</span> records are excluded from bulk-add; <span class="mono badge-warn">external</span> items carry an untrusted warning.</p>
+          <div id="context-list" class="panel-scroll"></div>
+        </div>
+        <div id="context-pane-bootstrap" class="context-pane hidden">
+          <div class="bootstrap-bar">
+            <div id="bootstrap-profiles" class="pill-row"></div>
+            <button id="copy-bootstrap-btn" class="btn-primary" type="button">Copy Bootstrap</button>
+          </div>
+          <div id="bootstrap-meter" class="budget-meter-wrap"></div>
+          <div id="bootstrap-preview" class="panel-scroll"></div>
+        </div>
+        <div id="context-pane-sleep" class="context-pane hidden">
+          <div class="bootstrap-bar">
+            <span class="mono muted" style="font-size:11px;">Prompt-injection-hardened curation packet</span>
+            <button id="copy-sleep-btn" class="btn-primary" type="button">Copy Sleep Pack</button>
+          </div>
+          <div id="sleep-preview" class="panel-scroll"></div>
+        </div>
       </section>
 
       <!-- Multi-Format Reader View -->
@@ -208,7 +290,10 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="brain-data.js"></script>
+  <script src="core/search.js"></script>
   <script src="core/parser.js"></script>
+  <script src="core/projects.js"></script>
+  <script src="core/factory.js"></script>
   <script src="core/graph.js"></script>
   <script src="core/app.js"></script>
 </body>

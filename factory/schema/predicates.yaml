@@ -1,0 +1,25 @@
+predicates:
+  - id: architecture
+    description: "Core architectural pattern or runtime choice."
+  - id: license
+    description: "Repository or project license."
+  - id: maintainer
+    description: "Primary owner or maintainer entity."
+  - id: primary-runtime
+    description: "Primary execution runtime (e.g. Node.js, Bun)."
+  - id: role
+    description: "Role or responsibility of a person or agent."
+  - id: status
+    description: "Lifecycle or project status."
+  - id: city
+    description: "Home city or base location."
+  - id: language
+    description: "Preferred working language(s)."
+  - id: favorite-editor
+    description: "Preferred code or note editor."
+  - id: tech-stack
+    description: "Core technology stack used by a project."
+  - id: repo-url
+    description: "Canonical repository URL."
+  - id: protocol-version
+    description: "Specification or protocol version."

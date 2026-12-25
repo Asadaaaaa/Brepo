@@ -1,6 +1,6 @@
 # Antigravity Global Plugin for Brepo
 
-Make your personal Brepo repository and J.A.R.V.I.S. persona **global** across every workspace and conversation in Antigravity, with automatic `build.js` + GitHub sync.
+Make your personal Brepo repository **global** across every workspace and conversation in Antigravity, with automatic `build.js` + GitHub sync.
 
 ## Setup
 
@@ -17,7 +17,7 @@ Make your personal Brepo repository and J.A.R.V.I.S. persona **global** across e
 
 ## What It Includes
 
-- `rules/AGENTS.md` — Always-on global rules activating J.A.R.V.I.S. and instructing the agent to read `profile/overview.md` + `INDEX.md`, and update your Brepo after meaningful project work.
+- `rules/AGENTS.md` — Always-on global rules instructing the agent to read `_generated/views/bootstrap-executor.md` + `INDEX.md`, optionally load a persona from `agents/`, and update your Brepo after meaningful project work.
 - `skills/brepo-sync/SKILL.md` — Structured workflow for updating project notes, lessons learned, and `logs/changelog.md`.
 - `scripts/sync-brain.mjs` — Pulls `origin/main`, runs `node build.js`, commits, and pushes to GitHub.
 - `hooks.json` — `Stop` hook that automatically syncs any uncommitted Brepo changes at the end of a turn.

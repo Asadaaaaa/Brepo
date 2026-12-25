@@ -1,0 +1,5 @@
+type: skill
+required: [type, id, slug, title, status, version, domain, triggers, trust, observed_at, last_confirmed]
+allowed_status: [active, superseded, deprecated, retracted]
+allowed_trust: [owner, agent, external]
+allowed_sensitivity: [public, internal, private]

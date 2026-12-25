@@ -1,0 +1,24 @@
+{
+  "title": "Brepo v2.0 Core Stack",
+  "summary": "Zero-dependency Knowledge Factory architecture specification for Brepo v2.0.",
+  "sensitivity": "public",
+  "tags": ["brepo", "architecture", "stack"],
+  "links": ["welcome-to-brepo", "architecture-overview", "DEC-002-node-zero-dep-bm25-engine"],
+  "updated": "2026-12-25",
+  "frontend": {
+    "html": "HTML5 (file:// zero-server)",
+    "css": "Vanilla CSS3 (Mobile-First, Dark Mode)",
+    "js": "ES6+ Vanilla JavaScript",
+    "graph": "HTML5 Canvas 2D Force-Directed + Lineage & As-Of",
+    "search": "Client-side BM25 inverted index",
+    "dependencies": 0
+  },
+  "backendCli": {
+    "runtime": ["Node.js (22+)", "Bun"],
+    "cli": "tools/brepo.js",
+    "mcp": "tools/brepo-mcp.js (stdio JSON-RPC 2.0)",
+    "search": "Pure-JS BM25 + optional Ollama embeddings (RRF)",
+    "interop": "Google Open Knowledge Format (OKF v0.2)",
+    "outputs": ["brain-data.js", "INDEX.md", "_generated/"]
+  }
+}

@@ -1,0 +1,4 @@
+type: note
+required: [type, id, title, authoritative]
+allowed_kind: [profile, project, memory, person, context, insight, general]
+enforce_authoritative: false

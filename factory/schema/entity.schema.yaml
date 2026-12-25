@@ -1,0 +1,4 @@
+type: entity
+required: [type, id, kind, display_name]
+allowed_kind: [person, project, organization, tool, concept, agent, client, advisor]
+allowed_status: [active, archived]

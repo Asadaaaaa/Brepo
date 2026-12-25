@@ -1,0 +1,8 @@
+type: project
+required: [type, id, slug, title, summary, category, ownership, status, priority]
+allowed_category: [software, business, team-lead, content, video, design, academic, archive, scratch, other]
+allowed_ownership: [personal, office, client, team, academic]
+allowed_status: [idea, planning, active, review, paused, delivered, archived]
+allowed_priority: [P0, P1, P2, P3]
+allowed_privacy_mode: [minimal, standard, full]
+allowed_sensitivity: [public, internal, private]

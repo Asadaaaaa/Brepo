@@ -1,80 +1,50 @@
-# BRAIN.md — Master AI Operating Manual
+# BRAIN.md — Brepo v2.1 Universal Knowledge Factory & Projects Hub
 
-Brepo (*Brain + Repo*) is a portable, zero-server, AI-agnostic Second Brain and AI Context Hub.
-Every AI agent (terminal, IDE, or chat) operating on this repository must follow this manual as the Single Source of Truth.
-
----
-
-## 1. Read Protocol (Token-Efficient)
-
-1. **Always read first:**
-   - `profile/overview.md` — high-level user context.
-   - `INDEX.md` — compact map of all nodes (`path`, `title`, `tags`, `sensitivity`, `summary`).
-2. **Load on demand:** Only open specific files in `projects/`, `memories/`, `agents/`, `skills/`, `rules/`, or `inbox/` when relevant to the current task.
-3. **Never dump everything:** Do not scan or read every file in the repository unless explicitly asked.
+Brepo (*Brain + Repo*) is a zero-server, multi-device, AI-agnostic **Second Brain, Knowledge Factory & Universal Projects Hub**.
 
 ---
 
-## 2. Write & Mutation Protocol
+## 1. Clean Four-Plane + Zero-Intrusion Workspace
 
-### A. Required YAML Frontmatter
-Every `.md` file created or edited in `profile/`, `projects/`, `memories/`, `agents/`, `skills/`, `rules/`, or `inbox/` must include YAML frontmatter:
+| Path | Role & Multi-Device Sync |
+| --- | --- |
+| `sources/` | **[Plane 0]** Immutable raw evidence & `okf-imports/`. Untrusted data by default. |
+| `knowledge/` | **[Plane 1]** `entities/` (one file per entity, conflict-free), `projects/<slug>/project.md` (+ adaptive `docs/`), `facts/` (bitemporal), `events/`, `skills/`, `guidance/`, `decisions/`, `notes/` (`authoritative: false`). |
+| `factory/` | **[Plane 2]** `schema/` (`manifest.yaml`, `privacy.yaml`, `devices.yaml`, `policy.yaml`, `bootstrap.yaml`, `*.schema.yaml`), `activity/<device>.json` (per-device, conflict-free), `discovery/`, `signals/`, `proposals/`, `reviews/`, `receipts/`, `archives/`. |
+| `_generated/` | **[Plane 3]** Regenerable read models (`generated_policy: local` by default; gitignored on multi-device forks, rebuilt via `node tools/brepo.js sync` or `node build.js`). |
+| `projects/` | **[GITIGNORED, ZERO-INTRUSION]** Actual code, media, video, design, and academic folders. **Never write Brepo files inside `projects/<slug>/`.** |
 
-```yaml
 ---
-title: "Note Title"
-type: memory # profile | memory | agent | skill | rule | inbox
-tags: [tag1, tag2]
-links: ["other-file-slug"]
-sensitivity: internal # public | internal | private
-summary: "One-sentence summary for INDEX.md"
-updated: "YYYY-MM-DD"
+
+## 2. Token-Efficient Read Protocol (HARD RULES)
+
+1. **Session startup (constant $O(1)$ budget):** Read **only** `_generated/views/bootstrap-executor.md` (or run `node tools/brepo.js bootstrap --profile executor`). Do **not** load full `INDEX.md` at startup.
+2. **Project work:** Run `node tools/brepo.js project brief <slug>` (~500–800 tokens) instead of scanning folders.
+3. **On-demand search:** Use `node tools/brepo.js query search "<terms>"` or `brepo_search` MCP tool.
+4. **FORBIDDEN files for AI:** Never read `brain-data.js`, `_generated/indexes/search-index.json`, `_generated/indexes/embeddings.json`, or bulk-scan `projects/`.
+
 ---
-```
 
-### B. Auto-Linking
-Before saving a new or updated note, check `INDEX.md` and link **1–3 relevant existing nodes** via frontmatter `links` or inline `[[filename-slug]]` wikilinks.
+## 3. Multi-Device & Project Commands
 
-### C. Auto-Sync
-After creating, editing, or deleting any content file, run:
 ```bash
-node build.js
-# or
-bun build.js
-```
-This regenerates `brain-data.js` (for `file://` UI) and `INDEX.md` (for AI agents).
-
-### D. Audit Trail
-Append a concise one-line entry to `logs/changelog.md`:
-```text
-YYYY-MM-DD | Action | Files affected — short description
+node tools/brepo.js sync                                      # pull --rebase, read-only project sync, rebuild, lint, commit, push
+node tools/brepo.js device add --id pc-home --projects-root "/path/to/MyBrepo/projects"
+node tools/brepo.js project discover --from "/path/to/code-folder" # read-only scan -> factory/discovery/report.md
+node tools/brepo.js project new <slug> --category software --ownership personal --title "..." --summary "..."
+node tools/brepo.js project sync [slug]                       # read-only Git or file activity -> factory/activity/<device>.json
+node tools/brepo.js project brief <slug>                      # ~500-800 token focused context
+node tools/brepo.js project schedule --days 14                # combined appointments, deadlines & due todos
 ```
 
 ---
 
-## 3. Security & Zero-Secret Policy (`rules/security.md`)
+## 4. Role-Decoupled Write & Security Protocol
 
-- **Strict Prohibition:** Never write API keys, passwords, OAuth tokens, private keys, or database credentials into any tracked file.
-- **Auto-Redaction:** If the user pastes secrets in chat, replace them with `[REDACTED_SECRET]` before saving.
-- **Local-Only:** Strictly sensitive local files belong in `local-only/` (gitignored).
-- **Sensitivity Levels:**
-  - `private`: Financial details, salary, family matters, personal health/issues.
-  - `internal`: Work projects, architecture notes, personal preferences.
-  - `public`: General knowledge, sharable notes, public portfolio items.
-
----
-
-## 4. Setup & Infinite Onboarding
-
-When a user triggers setup (e.g., *"Setup Brepo"*, *"Mulai setup"*, or *"Interview me"*), read and follow `skills/builtin/interview-me.md`:
-1. **Step 0 — Private GitHub Repo Check:** Verify `origin` points to the user's **private** GitHub repository (and `upstream` points to the public Brepo repo, if applicable) before committing any personal data.
-2. **Resumable Interview:** Use `profile/coverage.json` to track completion (`empty | partial | detailed`) across life domains, asking **1–2 natural questions per turn**.
-
----
-
-## 5. Engine vs. Data Separation
-
-- **Engine (upstream-managed):** `index.html`, `build.js`, `core/`, `skills/builtin/`, `.github/workflows/sync-brain.yml`.
-- **User Data (origin-owned):** `profile/`, `projects/`, `memories/`, `agents/`, `skills/custom/`, `rules/`, `inbox/`, `logs/`, `assets/`.
-
-Keep personal data out of engine files so users can pull `upstream` updates cleanly.
+- **Personal Mode (Owner, trusted only):** `remember`, `note`, `forget`. **`trust: external` is strictly blocked from `remember`.**
+- **Factory Loop:** `capture signal|event` → `curate scan|sleep-pack` (`<untrusted_source_data>` boundary) → `propose create` (`ops >= 1`, SHA-256 `content_hash`) → `review approve|reject` (**no self-approval**) → `publish --yes --rebuild`.
+- **Flexible Privacy (`factory/schema/privacy.yaml`):**
+  - `office` defaults to `privacy_mode: minimal` (counts/dates/branch only; no commit messages or filenames) and `commercial: omit`.
+  - `commercial` & `contact` are excluded from `bootstrap` and masked in the UI.
+- **Zero-Secret Policy:** Never commit API keys, tokens, passwords, or private keys (`lint --strict` scans tracked planes and enforces `<= 512 KB` text-only limits).
+- **Zero-Intrusion Guarantee:** Brepo never writes `.brepo/`, notes, or configs inside any folder under `projects/`.

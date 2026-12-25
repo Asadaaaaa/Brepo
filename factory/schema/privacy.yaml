@@ -1,0 +1,30 @@
+# Flexible multi-device privacy policy (tracked in Git; applies on all devices)
+defaults_by_ownership:
+  office:
+    privacy_mode: minimal
+    commercial: omit
+    docs_location: knowledge
+  client:
+    privacy_mode: standard
+    commercial: tracked
+    docs_location: knowledge
+  personal:
+    privacy_mode: full
+    commercial: tracked
+    docs_location: knowledge
+  team:
+    privacy_mode: standard
+    commercial: tracked
+    docs_location: knowledge
+  academic:
+    privacy_mode: full
+    commercial: omit
+    docs_location: knowledge
+
+# Per-project overrides (keyed by project slug)
+overrides: {}
+
+# Fields never injected into AI bootstrap context
+bootstrap_excludes:
+  - commercial
+  - contact

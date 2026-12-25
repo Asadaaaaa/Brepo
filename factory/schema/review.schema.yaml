@@ -1,0 +1,4 @@
+type: review
+required: [type, id, proposal_id, reviewer_id, verdict, created_at, proposal_content_hash]
+allowed_verdict: [approved, rejected, changes_requested]
+comment_required_on: [rejected, changes_requested]

@@ -1,0 +1,14 @@
+# Normalize line endings across Windows/macOS/Linux multi-device sync
+* text=auto eol=lf
+
+# Append-only changelog merges cleanly across 4 devices
+logs/changelog.md merge=union
+
+# Force binary handling for media/archives
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.pdf binary
+*.zip binary

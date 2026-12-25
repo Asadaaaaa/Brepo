@@ -1,0 +1,47 @@
+{
+  "title": "Onboarding Coverage Tracker",
+  "summary": "Tracks resumable onboarding progress across six life domains.",
+  "sensitivity": "internal",
+  "tags": ["profile", "onboarding", "coverage"],
+  "links": ["interview-me", "overview"],
+  "updated": "2026-12-25",
+  "git_remote_verified": false,
+  "domains": {
+    "identity_background": {
+      "status": "empty",
+      "sensitivity": "internal",
+      "file": "knowledge/notes/profile/identity.md",
+      "description": "Name, location, education, and personal background"
+    },
+    "career_work": {
+      "status": "empty",
+      "sensitivity": "internal",
+      "file": "knowledge/notes/profile/career.md",
+      "description": "Current role, company, work style, and career goals"
+    },
+    "projects_portfolio": {
+      "status": "empty",
+      "sensitivity": "internal",
+      "file": "knowledge/notes/profile/projects.md",
+      "description": "Active projects, past portfolio, and core tech stack"
+    },
+    "finance_economy": {
+      "status": "empty",
+      "sensitivity": "private",
+      "file": "knowledge/notes/profile/finance.md",
+      "description": "Income, expenses, financial goals, and constraints"
+    },
+    "family_relationships": {
+      "status": "empty",
+      "sensitivity": "private",
+      "file": "knowledge/notes/profile/family.md",
+      "description": "Family structure and personal responsibilities"
+    },
+    "preferences_habits": {
+      "status": "empty",
+      "sensitivity": "internal",
+      "file": "knowledge/notes/profile/preferences.md",
+      "description": "Communication style, tools, daily routines, and dislikes"
+    }
+  }
+}

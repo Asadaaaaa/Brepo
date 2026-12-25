@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brepo v2.0 Four-Plane Architecture</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #09090B;
+      color: #F4F4F5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    h1 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    p { font-size: 13px; color: #A1A1AA; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .card {
+      background: #111113;
+      border: 1px solid #27272A;
+      border-radius: 6px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .card:hover, .card.active { border-color: #10B981; }
+    .tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      color: #10B981;
+      margin-bottom: 4px;
+    }
+    .title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .desc { font-size: 12px; color: #A1A1AA; }
+    .detail {
+      margin-top: 14px;
+      background: #111113;
+      border: 1px solid #27272A;
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 12px;
+      color: #E4E4E7;
+    }
+  </style>
+</head>
+<body>
+  <h1>Brepo v2.0 Four-Plane Data Flow</h1>
+  <p>Select any plane to inspect its role in the zero-server Knowledge Factory.</p>
+  <div class="grid">
+    <div class="card active" data-detail="sources/ holds immutable raw transcripts, clips, and OKF imports. Treated as untrusted data by default." onclick="select(this)">
+      <div class="tag">PLANE 0 / SOURCES</div>
+      <div class="title">sources/</div>
+      <div class="desc">Immutable primary evidence &amp; OKF imports.</div>
+    </div>
+    <div class="card" data-detail="knowledge/ stores entities, bitemporal facts, append-only events, skills, guidance, decisions, and non-authoritative notes." onclick="select(this)">
+      <div class="tag">PLANE 1 / KNOWLEDGE</div>
+      <div class="title">knowledge/</div>
+      <div class="desc">Living truth + narrative notes (.md/.json/.html).</div>
+    </div>
+    <div class="card" data-detail="factory/ governs changes via signals -> hash-bound proposals -> independent reviews -> immutable receipts." onclick="select(this)">
+      <div class="tag">PLANE 2 / FACTORY</div>
+      <div class="title">factory/</div>
+      <div class="desc">Schemas, signals, proposals, reviews, receipts.</div>
+    </div>
+    <div class="card" data-detail="_generated/ plus root brain-data.js and INDEX.md are deterministically compiled by node build.js and verified by SHA-256." onclick="select(this)">
+      <div class="tag">PLANE 3 / GENERATED</div>
+      <div class="title">_generated/ + UI</div>
+      <div class="desc">Views, BM25 index, brain-data.js &amp; INDEX.md.</div>
+    </div>
+  </div>
+  <div id="detail" class="detail">sources/ holds immutable raw transcripts, clips, and OKF imports. Treated as untrusted data by default.</div>
+  <script>
+    function select(el) {
+      document.querySelectorAll('.card').forEach(function (c) { c.classList.remove('active'); });
+      el.classList.add('active');
+      document.getElementById('detail').textContent = el.getAttribute('data-detail') || '';
+    }
+  </script>
+</body>
+</html>

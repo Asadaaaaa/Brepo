@@ -1,0 +1,4 @@
+type: receipt
+required: [type, id, mode, status, actor_id, created_at, committed_at, touched_files]
+allowed_mode: [proposal_publish, direct_transaction, signal_triage, migration, rollback]
+allowed_status: [committed, failed, rolled_back]

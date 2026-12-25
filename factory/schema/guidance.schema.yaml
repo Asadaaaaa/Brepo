@@ -1,0 +1,6 @@
+type: guidance
+required: [type, id, slug, title, status, domain, scope, priority, policy_rule, trust, observed_at, last_confirmed]
+allowed_status: [active, superseded, retracted]
+allowed_scope: [executor, curator, reviewer, all]
+allowed_priority: [critical, high, normal]
+allowed_trust: [owner, agent, external]

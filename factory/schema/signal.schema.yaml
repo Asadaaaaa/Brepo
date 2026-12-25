@@ -1,0 +1,5 @@
+type: signal
+required: [type, id, kind, severity, status, emitted_by, summary, target_namespace, created_at]
+allowed_kind: [gap, contradiction, friction, stale, observation, broken_reference, uncurated_claim]
+allowed_severity: [low, medium, high]
+allowed_status: [open, proposed, resolved, dismissed]

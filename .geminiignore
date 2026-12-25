@@ -1,0 +1,9 @@
+# Keep Gemini context windows lean — never bulk-read compiled UI bundles or project code trees
+brain-data.js
+_generated/indexes/search-index.json
+_generated/indexes/embeddings.json
+projects/
+local-only/
+node_modules/
+.venv/
+target/

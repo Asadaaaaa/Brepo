@@ -1,0 +1,14 @@
+spec_version: "2.1"
+protocol: brepo-knowledge-factory
+vault_name: Brepo Knowledge Factory
+profile: personal
+settings:
+  stale_after_days: 180
+  require_generated_clean: true
+  generated_policy: local
+  workspace_roots: [projects]
+  allow_custom_predicates: true
+  max_source_preview_bytes: 4096
+  max_tracked_file_bytes: 524288
+  max_index_chars: 6000
+  self_approval_allowed: false

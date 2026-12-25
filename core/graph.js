@@ -2,17 +2,25 @@
   'use strict';
 
   const FOLDER_COLORS = {
-    profile: '#E4E4E7',
-    projects: '#38BDF8',
-    memories: '#34D399',
-    'memories/projects': '#38BDF8',
-    'memories/tech': '#F472B6',
-    agents: '#A78BFA',
-    skills: '#FBBF24',
-    'skills/builtin': '#FBBF24',
-    'skills/custom': '#FB923C',
-    rules: '#F87171',
-    inbox: '#60A5FA'
+    sources: '#F59E0B',
+    knowledge: '#34D399',
+    'knowledge/entities': '#2DD4BF',
+    'knowledge/projects': '#F472B6',
+    'knowledge/facts': '#34D399',
+    'knowledge/events': '#38BDF8',
+    'knowledge/skills': '#FBBF24',
+    'knowledge/guidance': '#F87171',
+    'knowledge/decisions': '#22D3EE',
+    'knowledge/notes': '#E4E4E7',
+    'knowledge/notes/profile': '#E4E4E7',
+    'knowledge/notes/projects': '#38BDF8',
+    'knowledge/notes/memories': '#4ADE80',
+    factory: '#FB923C',
+    'factory/signals': '#F97316',
+    'factory/proposals': '#C084FC',
+    'factory/reviews': '#818CF8',
+    'factory/receipts': '#64748B',
+    agents: '#A78BFA'
   };
 
   const FALLBACK_PALETTE = [
@@ -22,8 +30,14 @@
   const DEFAULT_SETTINGS = {
     showOrphans: true,
     showWeakLinks: false,
+    showLineageLinks: true,
+    showSupersedesLinks: true,
+    showFactory: false,
+    showSuperseded: false,
     showArrows: false,
     clusterByGroup: true,
+    localDepth: 1,
+    asOfDate: '',
     textFadeThreshold: 0.95,
     nodeSizeScale: 1.0,
     linkThickness: 1.0,
@@ -38,18 +52,22 @@
   }
 
   function getNodeGroup(n) {
+    if (n.plane === 'sources') return 'sources';
+    if (n.plane === 'agents') return 'agents';
     const parts = String(n.path || '').split('/').filter(Boolean);
-    if (parts.length >= 3) {
-      if (parts[0] === 'skills' && parts[1] === 'builtin' && parts.length === 3) return 'skills';
-      return parts.slice(0, -1).join('/');
+    if (parts[0] === 'knowledge' && parts.length >= 2) {
+      return `knowledge/${parts[1]}`;
     }
-    return n.folder || parts[0] || 'other';
+    if (parts[0] === 'factory' && parts.length >= 2) {
+      return `factory/${parts[1]}`;
+    }
+    return n.folder || n.plane || 'other';
   }
 
   function getGroupColor(group, idx) {
     if (FOLDER_COLORS[group]) return FOLDER_COLORS[group];
     const top = group.split('/')[0];
-    if (FOLDER_COLORS[top] && group === top) return FOLDER_COLORS[top];
+    if (FOLDER_COLORS[top]) return FOLDER_COLORS[top];
     return FALLBACK_PALETTE[idx % FALLBACK_PALETTE.length];
   }
 
@@ -58,7 +76,7 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.callbacks = callbacks || {};
-      this.filterFolder = 'all';
+      this.filterPlane = 'all';
       this.filterGroup = null;
       this.searchQuery = '';
       this.localNodeId = null;
@@ -88,13 +106,12 @@
       const degreeMap = new Map();
 
       rawLinks.forEach((l) => {
-        if (l.strength === 'strong') {
+        if (l.strength !== 'weak') {
           degreeMap.set(l.source, (degreeMap.get(l.source) || 0) + 1);
           degreeMap.set(l.target, (degreeMap.get(l.target) || 0) + 1);
         }
       });
 
-      // Discover groups and compute evenly spaced cluster anchors on a ring
       const groupCounts = new Map();
       rawNodes.forEach((n) => {
         const g = getNodeGroup(n);
@@ -102,7 +119,7 @@
       });
 
       const groupNames = Array.from(groupCounts.keys()).sort((a, b) => groupCounts.get(b) - groupCounts.get(a));
-      const clusterRingRadius = groupNames.length > 1 ? 260 : 0;
+      const clusterRingRadius = groupNames.length > 1 ? 280 : 0;
       this.groupMeta = new Map();
       this.groups = groupNames.map((name, idx) => {
         const angle = (idx / Math.max(1, groupNames.length)) * Math.PI * 2 - Math.PI / 2;
@@ -117,7 +134,6 @@
         return meta;
       });
 
-      // Initialize each node in a golden-angle spiral around its group's anchor
       const goldenAngle = Math.PI * (3 - Math.sqrt(5));
       const perGroupIndex = new Map();
       this.nodes = rawNodes.map((n) => {
@@ -129,7 +145,7 @@
         const angle = gi * goldenAngle;
         const radius = 32 * Math.sqrt(gi + 1);
         const degree = degreeMap.get(n.id) || 0;
-        const baseR = n.folder === 'profile' ? 5.5 : 4.0;
+        const baseR = n.pinned ? 6.0 : (n.plane === 'factory' ? 3.8 : 4.3);
         return {
           ...n,
           group,
@@ -139,7 +155,7 @@
           vx: 0,
           vy: 0,
           degree,
-          baseR: baseR + Math.min(8.5, Math.sqrt(degree) * 1.55)
+          baseR: baseR + Math.min(8.0, Math.sqrt(degree) * 1.45)
         };
       });
 
@@ -173,26 +189,36 @@
     }
 
     updateSettings(partial) {
-      const forceKeys = ['centerForce', 'repelForce', 'linkForce', 'linkDistance', 'showWeakLinks', 'clusterByGroup'];
+      const forceKeys = ['centerForce', 'repelForce', 'linkForce', 'linkDistance', 'showWeakLinks', 'showLineageLinks', 'showSupersedesLinks', 'showFactory', 'showSuperseded', 'clusterByGroup'];
       const needsReheat = forceKeys.some((k) => partial[k] !== undefined && partial[k] !== this.settings[k]);
       this.settings = { ...this.settings, ...partial };
       if (needsReheat) this.reheat(0.6);
+      if (partial.showFactory !== undefined || partial.showSuperseded !== undefined || partial.asOfDate !== undefined || partial.localDepth !== undefined) {
+        this.fitToScreen();
+      }
     }
 
     resetSettings() {
       this.settings = { ...DEFAULT_SETTINGS };
       this.reheat(0.65);
+      this.fitToScreen();
       return { ...this.settings };
     }
 
-    setFilter(folder) {
-      this.filterFolder = folder;
+    setFilter(plane) {
+      this.filterPlane = plane;
       this.filterGroup = null;
+      if (plane === 'factory') {
+        this.settings.showFactory = true;
+      }
       this.fitToScreen();
     }
 
     setGroupFilter(groupName) {
       this.filterGroup = this.filterGroup === groupName ? null : groupName;
+      if (this.filterGroup && this.filterGroup.startsWith('factory/')) {
+        this.settings.showFactory = true;
+      }
       this.fitToScreen();
       return this.filterGroup;
     }
@@ -204,6 +230,78 @@
     setLocalNode(nodeId) {
       this.localNodeId = nodeId || null;
       this.fitToScreen();
+    }
+
+    isLinkActive(l) {
+      if (l.strength === 'strong') return true;
+      if (l.strength === 'weak') return Boolean(this.settings.showWeakLinks);
+      if (l.strength === 'lineage') return Boolean(this.settings.showLineageLinks);
+      if (l.strength === 'supersedes') return Boolean(this.settings.showSupersedesLinks);
+      return false;
+    }
+
+    getNeighbors(nodeId, maxDepth) {
+      const depthLimit = Math.max(1, Number(maxDepth || 1));
+      const visited = new Set([nodeId]);
+      let frontier = [nodeId];
+      for (let d = 0; d < depthLimit; d++) {
+        const next = [];
+        for (const curr of frontier) {
+          for (const l of this.links) {
+            if (!this.isLinkActive(l)) continue;
+            if (l.a.id === curr && !visited.has(l.b.id)) {
+              visited.add(l.b.id);
+              next.push(l.b.id);
+            } else if (l.b.id === curr && !visited.has(l.a.id)) {
+              visited.add(l.a.id);
+              next.push(l.a.id);
+            }
+          }
+        }
+        frontier = next;
+        if (!frontier.length) break;
+      }
+      return visited;
+    }
+
+    getVisibleState() {
+      const q = this.searchQuery;
+      const localSet = this.localNodeId ? this.getNeighbors(this.localNodeId, this.settings.localDepth || 1) : null;
+      const asOf = this.settings.asOfDate ? String(this.settings.asOfDate).slice(0, 10) : '';
+      const baseVisible = new Set();
+
+      for (const n of this.nodes) {
+        if (this.filterPlane !== 'all' && n.plane !== this.filterPlane) continue;
+        if (this.filterGroup && n.group !== this.filterGroup) continue;
+        if (!this.settings.showFactory && n.plane === 'factory' && !(localSet && localSet.has(n.id))) continue;
+
+        if (asOf && n.plane === 'knowledge') {
+          if (global.BrepoSearch && !global.BrepoSearch.isVisibleAsOf(n, asOf)) continue;
+        } else if (!this.settings.showSuperseded && (n.status === 'superseded' || n.status === 'retracted') && !(localSet && localSet.has(n.id))) {
+          continue;
+        }
+
+        if (localSet && !localSet.has(n.id)) continue;
+        if (q) {
+          const hay = `${n.title} ${n.path} ${n.group} ${n.type} ${(n.tags || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) continue;
+        }
+        baseVisible.add(n.id);
+      }
+
+      if (!this.settings.showOrphans) {
+        const connected = new Set();
+        for (const l of this.links) {
+          if (!this.isLinkActive(l)) continue;
+          if (baseVisible.has(l.a.id) && baseVisible.has(l.b.id)) {
+            connected.add(l.a.id);
+            connected.add(l.b.id);
+          }
+        }
+        return connected;
+      }
+
+      return baseVisible;
     }
 
     fitToScreen() {
@@ -279,51 +377,6 @@
       return n.baseR * this.settings.nodeSizeScale;
     }
 
-    isLinkActive(l) {
-      return l.strength === 'strong' || this.settings.showWeakLinks;
-    }
-
-    getNeighbors(nodeId) {
-      const set = new Set([nodeId]);
-      for (const l of this.links) {
-        if (!this.isLinkActive(l)) continue;
-        if (l.a.id === nodeId) set.add(l.b.id);
-        if (l.b.id === nodeId) set.add(l.a.id);
-      }
-      return set;
-    }
-
-    getVisibleState() {
-      const q = this.searchQuery;
-      const localSet = this.localNodeId ? this.getNeighbors(this.localNodeId) : null;
-      const baseVisible = new Set();
-
-      for (const n of this.nodes) {
-        if (this.filterFolder !== 'all' && n.folder !== this.filterFolder) continue;
-        if (this.filterGroup && n.group !== this.filterGroup) continue;
-        if (localSet && !localSet.has(n.id)) continue;
-        if (q) {
-          const hay = `${n.title} ${n.path} ${n.group} ${(n.tags || []).join(' ')}`.toLowerCase();
-          if (!hay.includes(q)) continue;
-        }
-        baseVisible.add(n.id);
-      }
-
-      if (!this.settings.showOrphans) {
-        const connected = new Set();
-        for (const l of this.links) {
-          if (!this.isLinkActive(l)) continue;
-          if (baseVisible.has(l.a.id) && baseVisible.has(l.b.id)) {
-            connected.add(l.a.id);
-            connected.add(l.b.id);
-          }
-        }
-        return connected;
-      }
-
-      return baseVisible;
-    }
-
     findNodeAt(sx, sy, hitRadius) {
       const visible = this.getVisibleState();
       const w = this.screenToWorld(sx, sy);
@@ -395,12 +448,13 @@
         const dy = l.b.y - l.a.y;
         const dist = Math.sqrt(dx * dx + dy * dy) || 1;
         const sameGroup = l.a.group === l.b.group;
-        const target = l.strength === 'strong'
+        const target = l.strength === 'strong' || l.strength === 'supersedes'
           ? (sameGroup ? baseDist * 0.78 : baseDist * 1.45)
-          : baseDist * 2.0;
+          : (l.strength === 'lineage' ? baseDist * 1.25 : baseDist * 2.0);
         const hubDamp = 1 / Math.sqrt(Math.max(1, Math.min(l.a.degree || 1, l.b.degree || 1)));
         const groupScale = sameGroup ? 1.0 : 0.45;
-        const k = (l.strength === 'strong' ? 0.022 : 0.0025) * linkK * hubDamp * groupScale * alpha;
+        const baseK = l.strength === 'strong' ? 0.022 : (l.strength === 'lineage' || l.strength === 'supersedes' ? 0.015 : 0.0025);
+        const k = baseK * linkK * hubDamp * groupScale * alpha;
         const f = (dist - target) * k;
         const fx = (dx / dist) * f;
         const fy = (dy / dist) * f;
@@ -441,10 +495,10 @@
 
       const visible = this.getVisibleState();
       const focusId = this.hoveredId || this.selectedId || this.localNodeId;
-      const neighbors = focusId && visible.has(focusId) ? this.getNeighbors(focusId) : null;
+      const neighbors = focusId && visible.has(focusId) ? this.getNeighbors(focusId, 1) : null;
       const thick = this.settings.linkThickness;
 
-      // Subtle cluster halos when grouping is active
+      // Subtle cluster halos
       if (this.settings.clusterByGroup && !this.localNodeId && !this.filterGroup) {
         const centroids = new Map();
         for (const n of this.nodes) {
@@ -463,13 +517,13 @@
             if (d > maxD) maxD = d;
           }
           ctx.save();
-          ctx.globalAlpha = neighbors ? 0.025 : 0.055;
+          ctx.globalAlpha = neighbors ? 0.025 : 0.05;
           ctx.beginPath();
           ctx.arc(cx, cy, maxD + 26, 0, Math.PI * 2);
           ctx.fillStyle = c.color;
           ctx.fill();
-          ctx.globalAlpha = neighbors ? 0.12 : 0.35;
-          ctx.font = `600 ${11 / clamp(this.cam.zoom, 0.55, 1.2)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.globalAlpha = neighbors ? 0.14 : 0.42;
+          ctx.font = `600 ${10 / clamp(this.cam.zoom, 0.55, 1.2)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
           ctx.fillStyle = c.color;
@@ -485,20 +539,33 @@
         const isHighlighted = focusId && (l.a.id === focusId || l.b.id === focusId);
         const active = !neighbors || isHighlighted;
 
+        ctx.save();
         ctx.beginPath();
+        if (l.strength === 'supersedes') {
+          ctx.setLineDash([4 / this.cam.zoom, 4 / this.cam.zoom]);
+        }
         ctx.moveTo(l.a.x, l.a.y);
         ctx.lineTo(l.b.x, l.b.y);
 
         if (isHighlighted) {
-          ctx.strokeStyle = '#10B981';
-          ctx.globalAlpha = 0.85;
+          ctx.strokeStyle = l.strength === 'supersedes' ? '#FBBF24' : '#10B981';
+          ctx.globalAlpha = 0.9;
           ctx.lineWidth = (1.5 * thick) / this.cam.zoom;
+        } else if (l.strength === 'lineage') {
+          ctx.strokeStyle = '#F59E0B';
+          ctx.globalAlpha = active ? 0.42 : 0.05;
+          ctx.lineWidth = (1.0 * thick) / this.cam.zoom;
+        } else if (l.strength === 'supersedes') {
+          ctx.strokeStyle = '#FBBF24';
+          ctx.globalAlpha = active ? 0.65 : 0.05;
+          ctx.lineWidth = (1.2 * thick) / this.cam.zoom;
         } else {
           ctx.strokeStyle = l.strength === 'strong' ? '#3F3F46' : '#27272A';
-          ctx.globalAlpha = active ? (l.strength === 'strong' ? 0.5 : 0.2) : 0.05;
+          ctx.globalAlpha = active ? (l.strength === 'strong' ? 0.55 : 0.22) : 0.05;
           ctx.lineWidth = ((l.strength === 'strong' ? 1.0 : 0.6) * thick) / this.cam.zoom;
         }
         ctx.stroke();
+        ctx.restore();
 
         if (this.settings.showArrows && (active || !neighbors)) {
           const dx = l.b.x - l.a.x;
@@ -529,6 +596,7 @@
         if (!visible.has(n.id)) continue;
         const active = !neighbors || neighbors.has(n.id);
         const isFocused = n.id === this.selectedId || n.id === this.hoveredId || n.id === this.localNodeId;
+        const isHist = n.status === 'superseded' || n.status === 'retracted';
         const r = this.getNodeRadius(n);
 
         if (isFocused) {
@@ -539,7 +607,7 @@
           ctx.fill();
         }
 
-        ctx.globalAlpha = active ? 1 : 0.12;
+        ctx.globalAlpha = active ? (isHist ? 0.5 : 1) : 0.12;
         ctx.beginPath();
         ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
         ctx.fillStyle = n.color;
@@ -549,10 +617,14 @@
           ctx.strokeStyle = '#10B981';
           ctx.lineWidth = 2 / this.cam.zoom;
           ctx.stroke();
+        } else if (isHist) {
+          ctx.strokeStyle = '#FBBF24';
+          ctx.lineWidth = 1.2 / this.cam.zoom;
+          ctx.stroke();
         }
       }
 
-      // Draw labels with zoom-fade + collision culling
+      // Labels with zoom-fade + collision culling
       const fadeThreshold = this.settings.textFadeThreshold;
       const baseLabelAlpha = clamp((this.cam.zoom - (fadeThreshold - 0.35)) / 0.45, 0, 1);
       const fontSize = 11 / clamp(this.cam.zoom, 0.75, 1.35);
@@ -573,7 +645,7 @@
       for (const n of labelCandidates) {
         const active = !neighbors || neighbors.has(n.id);
         const isFocused = n.id === this.selectedId || n.id === this.hoveredId || n.id === this.localNodeId;
-        const isHub = (n.degree || 0) >= 6;
+        const isHub = (n.degree || 0) >= 5;
         const labelAlpha = isFocused || (neighbors && active)
           ? 1
           : active

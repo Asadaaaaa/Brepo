@@ -1,0 +1,4 @@
+type: decision
+required: [type, id, title, status, decided_at, decided_by, domain, summary]
+allowed_status: [accepted, superseded, deprecated, retracted]
+allowed_sensitivity: [public, internal, private]

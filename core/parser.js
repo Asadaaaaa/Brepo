@@ -2,7 +2,7 @@
   'use strict';
 
   function escapeHtml(str) {
-    return String(str)
+    return String(str == null ? '' : str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -33,11 +33,22 @@
       return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${label}</a>`;
     });
 
-    // Bold and italic
+    // Bold, italic, strikethrough
     out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    out = out.replace(/~~([^~]+)~~/g, '<del>$1</del>');
 
     return out;
+  }
+
+  function isTableSep(line) {
+    return /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?$/.test(line.trim());
+  }
+
+  function splitTableRow(line) {
+    return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) {
+      return c.trim();
+    });
   }
 
   function renderMarkdown(md, resolveLink) {
@@ -80,8 +91,36 @@
         continue;
       }
 
-      // Headings
-      const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
+      // Horizontal rule
+      if (/^---+$/.test(trimmed) || /^\*\*\*+$/.test(trimmed)) {
+        closeList();
+        html.push('<hr />');
+        continue;
+      }
+
+      // Markdown table
+      if (trimmed.includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+        closeList();
+        const headers = splitTableRow(trimmed);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim() !== '') {
+          rows.push(splitTableRow(lines[i]));
+          i++;
+        }
+        i--;
+        html.push('<div class="table-wrap"><table class="md-table"><thead><tr>' +
+          headers.map(function (h) { return `<th>${renderInline(h, resolveLink)}</th>`; }).join('') +
+          '</tr></thead><tbody>' +
+          rows.map(function (row) {
+            return '<tr>' + row.map(function (c) { return `<td>${renderInline(c, resolveLink)}</td>`; }).join('') + '</tr>';
+          }).join('') +
+          '</tbody></table></div>');
+        continue;
+      }
+
+      // Headings (h1..h4)
+      const heading = trimmed.match(/^(#{1,4})\s+(.+)$/);
       if (heading) {
         closeList();
         const level = heading[1].length;
@@ -118,6 +157,68 @@
     return html.join('\n');
   }
 
+  function renderRecordHeader(node) {
+    if (!node) return '';
+    const badges = [];
+    badges.push(`<span class="tag-badge badge-plane">${escapeHtml(node.plane)}</span>`);
+    badges.push(`<span class="tag-badge">${escapeHtml(node.type)}</span>`);
+    if (node.status) {
+      const sCls = node.status === 'active' || node.status === 'accepted' || node.status === 'published'
+        ? 'badge-ok'
+        : (node.status === 'superseded' || node.status === 'retracted' || node.status === 'rejected' ? 'badge-warn' : '');
+      badges.push(`<span class="tag-badge ${sCls}">${escapeHtml(node.status)}</span>`);
+    }
+    if (node.trust) {
+      const tCls = node.trust === 'external' ? 'badge-warn' : '';
+      badges.push(`<span class="tag-badge ${tCls}">trust:${escapeHtml(node.trust)}</span>`);
+    }
+    if (node.sensitivity === 'private') {
+      badges.push('<span class="tag-badge tag-private">private</span>');
+    }
+    if (node.pinned) {
+      badges.push('<span class="tag-badge badge-ok">pinned</span>');
+    }
+
+    let banners = '';
+    if (node.plane === 'sources' || node.trust === 'external') {
+      banners += '<div class="notice-banner notice-warn"><strong>UNTRUSTED DATA:</strong> Source/external evidence cannot be promoted straight via <code>remember</code>. Use the proposal &amp; review gate.</div>';
+    } else if (node.type === 'note' && node.authoritative === false) {
+      banners += '<div class="notice-banner"><strong>NON-AUTHORITATIVE NOTE:</strong> Narrative context only. Canonical facts live in <code>knowledge/facts/</code>.</div>';
+    }
+    if (node.status === 'superseded' || node.status === 'retracted') {
+      banners += `<div class="notice-banner notice-warn"><strong>HISTORICAL (${escapeHtml(node.status.toUpperCase())}):</strong> Valid window <code>${escapeHtml(node.valid_from || '?')}</code> → <code>${escapeHtml(node.valid_until || '?')}</code>.</div>`;
+    }
+
+    let factMeta = '';
+    if (node.type === 'fact' && node.meta) {
+      const conf = node.confidence !== null && node.confidence !== undefined ? Number(node.confidence) : null;
+      const confHtml = conf !== null && !Number.isNaN(conf)
+        ? `<div class="conf-row"><span class="mono muted">conf ${(conf * 100).toFixed(0)}%</span><div class="conf-track"><div class="conf-fill" style="width:${Math.max(0, Math.min(100, conf * 100))}%"></div></div></div>`
+        : '';
+      factMeta = `<div class="fact-meta-card">
+        <div class="mono muted">${escapeHtml(node.meta.entity || '')}.${escapeHtml(node.meta.predicate || '')}</div>
+        <div class="fact-value">${escapeHtml(node.meta.value || '')}</div>
+        <div class="mono muted" style="font-size:11px;">[${escapeHtml(node.valid_from || '?')}, ${escapeHtml(node.valid_until || '∞')})</div>
+        ${confHtml}
+      </div>`;
+    } else if (node.type === 'project' && node.meta) {
+      const m = node.meta;
+      const todos = Array.isArray(m.todos) ? m.todos : [];
+      const done = todos.filter(function (t) { return t.status === 'done'; }).length;
+      factMeta = `<div class="fact-meta-card">
+        <div class="mono muted">${escapeHtml(m.category || '')} · ${escapeHtml(m.ownership || '')} · ${escapeHtml(m.priority || '')} · privacy:${escapeHtml(m.privacy_mode || 'standard')}</div>
+        <div class="fact-value">${escapeHtml(node.title)}</div>
+        <div class="mono muted" style="font-size:11px;">Todos: ${done}/${todos.length} · Target: ${escapeHtml((m.schedule && m.schedule.target_date) || 'none')}</div>
+      </div>`;
+    }
+
+    return `<div class="record-header">
+      <div class="record-badges">${badges.join('')}</div>
+      ${banners}
+      ${factMeta}
+    </div>`;
+  }
+
   function buildJsonNode(key, value) {
     const keyHtml = key !== null ? `<span class="json-key">"${escapeHtml(key)}"</span>: ` : '';
     if (value === null) {
@@ -133,11 +234,11 @@
       return `<div>${keyHtml}<span class="json-bool">${value}</span></div>`;
     }
     if (Array.isArray(value)) {
-      const items = value.map((item, idx) => buildJsonNode(idx, item)).join('');
+      const items = value.map(function (item, idx) { return buildJsonNode(idx, item); }).join('');
       return `<details open><summary>${keyHtml}[${value.length}]</summary>${items}</details>`;
     }
     const keys = Object.keys(value);
-    const children = keys.map((k) => buildJsonNode(k, value[k])).join('');
+    const children = keys.map(function (k) { return buildJsonNode(k, value[k]); }).join('');
     return `<details open><summary>${keyHtml}{${keys.length}}</summary>${children}</details>`;
   }
 
@@ -145,7 +246,7 @@
     try {
       const parsed = JSON.parse(jsonStr);
       return `<div class="json-tree">${buildJsonNode(null, parsed)}</div>`;
-    } catch (err) {
+    } catch (_) {
       return `<pre><code>${escapeHtml(jsonStr)}</code></pre>`;
     }
   }
@@ -157,6 +258,7 @@
   global.BrepoParser = {
     escapeHtml,
     renderMarkdown,
+    renderRecordHeader,
     renderJSON,
     renderHTMLFrame
   };

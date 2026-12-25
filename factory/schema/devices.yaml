@@ -1,0 +1,4 @@
+# Multi-device registry (tracked in Git; zero reliance on local-only/)
+# Register each device with: node tools/brepo.js device add --id <id> --projects-root <path>
+# Override active device anytime via env: BREPO_DEVICE=<id>
+devices: []

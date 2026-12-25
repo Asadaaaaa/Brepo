@@ -1,0 +1,5 @@
+type: fact
+required: [type, id, entity, predicate, value, status, trust, valid_from, observed_at, last_confirmed]
+allowed_status: [active, superseded, retracted]
+allowed_trust: [owner, agent, external]
+allowed_sensitivity: [public, internal, private]

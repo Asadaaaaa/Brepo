@@ -1,0 +1,4 @@
+type: entity-registry
+required: [type, id, title, updated, entities]
+entity_required: [id, kind, display_name]
+allowed_kinds: [person, project, organization, tool, concept, agent]

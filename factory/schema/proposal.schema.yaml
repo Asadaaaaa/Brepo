@@ -1,0 +1,4 @@
+type: proposal
+required: [type, id, title, namespace, proposer_id, status, created_at, ops, required_approvals, content_hash]
+allowed_status: [draft, proposed, changes_requested, approved, rejected, conflict, published]
+min_ops: 1
